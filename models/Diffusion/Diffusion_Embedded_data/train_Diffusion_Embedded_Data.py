@@ -34,6 +34,8 @@ def train_Diffusion_from_embedded_data(args, term, projection_dim = 1024):
 
     in_dim = train_z.shape[1]
 
+    
+
     mean, std = train_z.mean(0), train_z.std(0)
 
     train_z = (train_z - mean) / 2 #center data on 0 with the same range
@@ -124,10 +126,5 @@ def train_Diffusion_from_embedded_data(args, term, projection_dim = 1024):
                 if patience == args.Diffusion_embedded.patience_max:
                     print('Early stopping')
                     break
-
-        if epoch % 1000 == 0:
-            name_model_1000 = get_model_torch_path(args, "model", f"{term}_{epoch}")
-
-            torch.save(model.state_dict(), name_model_1000)
             
     save_time(start_time, args, term)

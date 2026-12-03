@@ -67,7 +67,7 @@ def sample_TVAE(args, beta, term, k=256):
     ### Import Model ###
     ####################
 
-    import_model = import_torch_model(args, "decoder", term)
+    import_model = import_torch_model(args, "decoder", term, device)
 
     decoder = Decoder_TVAE(k, transformed_data_dim).to(device)
     decoder.load_state_dict(import_model)

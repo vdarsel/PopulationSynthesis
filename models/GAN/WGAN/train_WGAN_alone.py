@@ -14,6 +14,9 @@ from utils.utils_dir import get_data_dir, get_model_torch_path
 from utils.utils_import import get_info_file, import_data
 from utils.utils_time import save_time
 
+CAT_ATTRIBUTE_TYPE = ["binary","boolean","category"]
+NUM_ATTRIBUTE_TYPE = ["int","float"]
+
 def train_WGAN_alone(args, term, k=256):
     
     print("\n\nTraining WGAN on raw data\n\n")
@@ -51,10 +54,10 @@ def train_WGAN_alone(args, term, k=256):
 
     info = get_info_file(args)[["Type", "Variable_name"]]
 
-    name_cat = info["Variable_name"][info["Type"].isin(["binary","category", "bool"])].to_list()
-    name_num= info["Variable_name"][info["Type"].isin(["int","float"])].to_list()
+    name_cat = info["Variable_name"][info["Type"].isin(CAT_ATTRIBUTE_TYPE)].to_list()
+    name_num= info["Variable_name"][info["Type"].isin(NUM_ATTRIBUTE_TYPE)].to_list()
     
-    idx_num = np.arange(len(info))[info["Type"].isin(["int","float"])]
+    idx_num = np.arange(len(info))[info["Type"].isin(NUM_ATTRIBUTE_TYPE)]
     
         
     X_num, X_cat, categories, d_numerical = preprocess(data_dir, filename_training, name_cat, name_num, T_dict, ) 
@@ -181,10 +184,6 @@ def train_WGAN_alone(args, term, k=256):
         loss_D_real_epoch.append(np.mean(loss_D_real_train))
         loss_D_fake_epoch.append(np.mean(loss_D_fake_train))
         
-        # Save checkpoint every 100 epochs
-        if epoch % 100 == 0:
-            torch.save(generator_net.state_dict(), path_generator_save)
-
     ##################
     ### Save Model ###
     ##################

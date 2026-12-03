@@ -13,6 +13,9 @@ from utils.utils_import import get_info_file, import_data
 
 from utils.utils_time import save_time
 
+CAT_ATTRIBUTE_TYPE = ["binary","boolean","category"]
+NUM_ATTRIBUTE_TYPE = ["int","float"]
+
 def gibbs_sampling_one_pass(data,df_data):
     columns = df_data.columns
     for i in range(len(columns)):
@@ -53,7 +56,7 @@ def intersection_eq_np(array_main_: np.ndarray, array_compare_: np.ndarray) -> n
     return (array_main_==array_compare_).all(1)
 
 
-def MCMC_frequentist_learn_sample(args):
+def MCMC_frequentist_learn_sample(args, term):
     
     print("\n\nTraining MCMC with frequentist approach\n\n")
 
@@ -62,7 +65,7 @@ def MCMC_frequentist_learn_sample(args):
     ##################
     
     t0 = time()
-    term = "_MCMC"
+
     filename_training = args.filename_training
 
     data_dir = get_data_dir(args)
@@ -78,10 +81,10 @@ def MCMC_frequentist_learn_sample(args):
     ### Load Data ###
     #################
 
-    info = get_info_file(args)[["Type", "Variable_name", "Bin_size"]]
+    info = get_info_file(args)[["Type", "Variable_name"]]
         
-    name_cat = info[info["Type"].isin(["binary","category","boolean"])].reset_index()["Variable_name"]
-    name_num = info[info["Type"].isin(["int","float"])].reset_index()["Variable_name"]
+    name_cat = info[info["Type"].isin(CAT_ATTRIBUTE_TYPE)].reset_index()["Variable_name"]
+    name_num = info[info["Type"].isin(NUM_ATTRIBUTE_TYPE)].reset_index()["Variable_name"]
     columns = info["Variable_name"]
 
     df_data = import_data(os.path.join(data_dir,filename_training), columns, columns) # All variables are treated as categorical
@@ -108,14 +111,14 @@ def MCMC_frequentist_learn_sample(args):
     opposite_data_tot = []
     
     for row in tqdm(data_tot):
-        new_row = np.zeros(n_cols, dtype="<U256")
+        new_row = np.zeros(n_cols, dtype=np.dtypes.StringDType())
         for i in range(n_cols):
             idx = np.array([True for _ in range(n_cols)])
             idx[i] = False
             new_row[i] = " ".join(row[idx])
         opposite_data_tot.append(new_row)
 
-    opposite_data_tot = np.array(opposite_data_tot, dtype="<U256")
+    opposite_data_tot = np.array(opposite_data_tot, dtype=np.dtypes.StringDType())
             
     for i in tqdm(range(n_cols)):
         vals = (np.unique(opposite_data_tot[:,i]))
@@ -155,7 +158,7 @@ def MCMC_frequentist_learn_sample(args):
     ################
     
     print("\nSampling")
-    for i in tqdm(range(args.MCMC_frequentist.warm_up+(args.n_generation)*args.MCMC_frequentist.thinning)):
+    for i in tqdm(range(args.MCMC_frequentist.warm_up+(args.n_generation)*args.MCMC_frequentist.thinning+1)):
         data = gibbs_sampling_one_pass_np_dict(data,transl_values, transl_freq,n_cols)
         if (i>args.MCMC_frequentist.warm_up):
             if(i%args.MCMC_frequentist.thinning==0):

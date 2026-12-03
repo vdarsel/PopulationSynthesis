@@ -6,7 +6,10 @@ from utils.utils_sample import preprocessing_cat_data_dataframe_sampling
 from utils.utils_dir import get_file_path_sampling, get_data_dir
 from utils.utils_import import import_data, get_info_file
 
-def train_sample_Direct_Inflating(args):
+CAT_ATTRIBUTE_TYPE = ["binary","boolean","category"]
+NUM_ATTRIBUTE_TYPE = ["int","float"]
+
+def train_sample_Direct_Inflating(args, term):
     '''
     Replicate the training population at the desired size
     '''
@@ -16,8 +19,6 @@ def train_sample_Direct_Inflating(args):
     ##################
     ### Parameters ###
     ##################
-
-    term = "_Direct_Inflating"
 
     filename_training = args.filename_training
 
@@ -33,7 +34,7 @@ def train_sample_Direct_Inflating(args):
 
     info = get_info_file(args)[["Type", "Variable_name", "Bin_size"]]
     
-    name_cat = info[info["Type"].isin(["binary","category","bool"])].reset_index()["Variable_name"]
+    name_cat = info[info["Type"].isin(CAT_ATTRIBUTE_TYPE)].reset_index()["Variable_name"]
     
     columns = info["Variable_name"]
     df_data = import_data(os.path.join(data_dir,filename_training), columns, columns) # All variables are treated as categorical

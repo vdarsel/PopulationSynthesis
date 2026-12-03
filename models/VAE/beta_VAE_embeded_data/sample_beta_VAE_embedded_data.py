@@ -32,7 +32,7 @@ def sample_beta_VAE_from_embedded_data(args, beta, term, k=0):
     ### Import Model ###
     ####################
 
-    import_model = import_torch_model(args, "model", term)
+    import_model = import_torch_model(args, "model", term, device)
     
     filename_encoded_data = get_encoded_filename(args, term)
 

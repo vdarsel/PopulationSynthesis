@@ -38,7 +38,7 @@ def sample_WGAN_embedding_data(args, term, k=256):
     
     generator_net = Generator(in_dim,k = k).to(device)
 
-    import_model_generator = import_torch_model(args, "generator", term)
+    import_model_generator = import_torch_model(args, "generator", term, device)
     
     generator_net.load_state_dict(import_model_generator)
 

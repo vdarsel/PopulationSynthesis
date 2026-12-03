@@ -20,15 +20,16 @@ from utils.utils_import import get_info_file, import_data
 from utils.utils_time import save_time
 
 
-def train_sample_BN_hill_climb(args):
+CAT_ATTRIBUTE_TYPE = ["binary","boolean","category"]
+NUM_ATTRIBUTE_TYPE = ["int","float"]
+
+def train_sample_BN_hill_climb(args, term):
 
     print("\n\nTraining and Sampling Bayesian Network with Hill Climbing structure research on raw data\n\n")
     
     ##################
     ### Parameters ###
     ##################
-
-    term = "_Bayesian_Network_Hill_Climb"
 
     t0 = time()
     
@@ -47,8 +48,8 @@ def train_sample_BN_hill_climb(args):
     
     info = get_info_file(args)[["Type", "Variable_name", "Bin_size"]]
     
-    name_cat = info[info["Type"].isin(["binary","category","boolean"])].reset_index()["Variable_name"]
-    name_num = info[info["Type"].isin(["int","float"])].reset_index()["Variable_name"]
+    name_cat = info[info["Type"].isin(CAT_ATTRIBUTE_TYPE)].reset_index()["Variable_name"]
+    name_num = info[info["Type"].isin(NUM_ATTRIBUTE_TYPE)].reset_index()["Variable_name"]
 
     columns = info["Variable_name"]
     

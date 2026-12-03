@@ -184,15 +184,13 @@ def inverse_dict_data_df(data, dict_inv, columns):
         data_df[columns[i]]= (np.vectorize(dict_inv[i].get)(data[i]))
     return data_df
 
-def train_sample_LCA(args):
+def train_sample_LCA(args, term):
 
     print("\n\nTraining and Sampling Latent Class Analysis (EM) on raw data\n\n")
     
     ##################
     ### Parameters ###
     ##################
-
-    term = "_LCA"
     
     t0 = time()
     

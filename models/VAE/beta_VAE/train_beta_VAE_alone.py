@@ -21,7 +21,8 @@ from utils.utils_time import save_time
 
 warnings.filterwarnings('ignore')
 
-
+CAT_ATTRIBUTE_TYPE = ["binary","boolean","category"]
+NUM_ATTRIBUTE_TYPE = ["int","float"]
 
 def compute_loss(X_num, X_cat, Recon_X_num, Recon_X_cat, mu_z, logvar_z):
     ce_loss_fn = nn.CrossEntropyLoss()
@@ -115,8 +116,8 @@ def train_beta_VAE_alone(args, beta, term, k=0):
 
     info = get_info_file(args)[["Type", "Variable_name"]]
     
-    name_num = info["Variable_name"][info["Type"].isin(["int","float"])].to_list()
-    name_cat = info["Variable_name"][info["Type"].isin(["binary","category", "bool"])].to_list()
+    name_num = info["Variable_name"][info["Type"].isin(NUM_ATTRIBUTE_TYPE)].to_list()
+    name_cat = info["Variable_name"][info["Type"].isin(CAT_ATTRIBUTE_TYPE)].to_list()
 
     X_num, X_cat, categories, d_numerical = preprocess(data_dir, filename_training, name_cat, name_num, T_dict, )
     # If num_normalization= "quantile", the output distribution is a normal distribution based on the quantile distribution 
@@ -204,15 +205,15 @@ def train_beta_VAE_alone(args, beta, term, k=0):
                     print('Early stopping')
                     break 
 
-            # Save checkpoint every 100 epochs
-            if epoch % 100 == 0:
-                path_model_save_epoch = get_model_torch_path(args, "model", f'{term}_{epoch}')
-                torch.save(model.state_dict(), path_model_save_epoch)
+            # # Save checkpoint every 100 epochs
+            # if epoch % 100 == 0:
+            #     path_model_save_epoch = get_model_torch_path(args, "model", f'{term}_{epoch}')
+            #     torch.save(model.state_dict(), path_model_save_epoch)
     
     ##################
     ### Save Model ###
     ##################
     
-    torch.save(model.state_dict(), path_model_save)
+    # torch.save(model.state_dict(), path_model_save)
 
     save_time(start_time, args, term)

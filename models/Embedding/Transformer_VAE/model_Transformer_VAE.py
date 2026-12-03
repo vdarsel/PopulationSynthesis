@@ -280,7 +280,7 @@ class VAE(nn.Module):
         self.decoder = Transformer(num_layers, hid_dim, n_head, hid_dim, factor)
 
     def get_embedding(self, x):
-        return self.encoder_mu(x, x).detach() 
+        return self.encoder_mu(x, x).detach()[:,1:]
 
     def reparameterize(self, mu, logvar):
         std = torch.exp(0.5 * logvar)
@@ -296,7 +296,6 @@ class VAE(nn.Module):
         z = self.reparameterize(mu_z, std_z)
 
         
-        # batch_size = x_num.size(0)
         h = self.decoder(z[:,1:])
         
         return h, mu_z, std_z
@@ -347,7 +346,6 @@ class Model_VAE(nn.Module):
 
         h, mu_z, std_z = self.VAE(x_num, x_cat)
 
-        # recon_x_num, recon_x_cat = self.Reconstructor(h[:, 1:])
         recon_x_num, recon_x_cat = self.Reconstructor(h)
 
         return recon_x_num, recon_x_cat, mu_z, std_z
@@ -365,7 +363,7 @@ class Encoder_model(nn.Module):
 
     def forward(self, x_num, x_cat):
         x = self.Tokenizer(x_num, x_cat)
-        z = self.VAE_Encoder(x)
+        z = self.VAE_Encoder(x)[:,1:]
         return z
 
     def token_value(self, x_num, x_cat):

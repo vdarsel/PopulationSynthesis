@@ -19,7 +19,9 @@ from utils.utils_import import get_info_file, import_torch_model
 warnings.filterwarnings('ignore')
 
 def decode_Transformer_VAE(args, term):
-        
+    
+    term_val = args.term
+    
     
     name_experience= term.replace("_"," ")
     print(f"\n\n Decoding data for {name_experience} \n\n")
@@ -36,6 +38,7 @@ def decode_Transformer_VAE(args, term):
     T_dict['num_nan_policy'] = args.transform.num_nan_policy
     T_dict['cat_nan_policy'] =  args.transform.cat_nan_policy
     T_dict['cat_min_frequency'] = args.transform.cat_min_frequency
+    T_dict['cat_min_count'] = args.transform.cat_min_count
     T_dict['cat_encoding'] = args.transform.cat_encoding
 
     T = src.Transformations(**T_dict)
@@ -87,7 +90,7 @@ def decode_Transformer_VAE(args, term):
 
     decoder = Decoder_model(NUM_LAYERS, d_numerical, categories, D_TOKEN, n_head = N_HEAD, factor = FACTOR)
 
-    decoder.load_state_dict(import_torch_model(args, "decoder_Transformer_VAE", ""))
+    decoder.load_state_dict(import_torch_model(args, "decoder_Transformer_VAE", term_val, device))
     decoder = decoder.to(device)
 
     data = data_column.reshape(n_sample, -1, D_TOKEN)

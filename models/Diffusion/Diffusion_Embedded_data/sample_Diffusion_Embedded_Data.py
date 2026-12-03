@@ -45,7 +45,7 @@ def sample_Diffusion_from_embedded_data(args, term, projection_dim = 1024):
     ### Import Model ###
     ####################
 
-    import_model = import_torch_model(args, "model", term)
+    import_model = import_torch_model(args, "model", term, device)
 
     denoise_fn = MLPDiffusion(in_dim, projection_dim).to(device)
 

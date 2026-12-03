@@ -17,18 +17,18 @@ from utils.utils_import import get_info_file, import_data
 
 from utils.utils_time import save_time
 
+CAT_ATTRIBUTE_TYPE = ["binary","boolean","category"]
+NUM_ATTRIBUTE_TYPE = ["int","float"]
 
 
-def train_sample_BN_tree(args):
+def train_sample_BN_tree(args, term):
 
     print("\n\nTraining and Sampling Bayesian Network with Tree structure research on raw data\n\n")
         
     ##################
     ### Parameters ###
     ##################
-    
-    term = "_Bayesian_Network_Tree"
-    
+        
     t0 = time()
     
     n_sample = args.n_generation
@@ -46,8 +46,8 @@ def train_sample_BN_tree(args):
     
     info = get_info_file(args)[["Type", "Variable_name", "Bin_size"]]
     
-    name_cat = info[info["Type"].isin(["binary","category","boolean"])].reset_index()["Variable_name"]
-    name_num = info[info["Type"].isin(["int","float"])].reset_index()["Variable_name"]
+    name_cat = info[info["Type"].isin(CAT_ATTRIBUTE_TYPE)].reset_index()["Variable_name"]
+    name_num = info[info["Type"].isin(NUM_ATTRIBUTE_TYPE)].reset_index()["Variable_name"]
 
     columns = info["Variable_name"]
     

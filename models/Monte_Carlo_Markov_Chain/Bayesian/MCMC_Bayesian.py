@@ -13,6 +13,9 @@ from utils.utils_import import get_info_file, import_data
 
 from utils.utils_time import save_time
 
+CAT_ATTRIBUTE_TYPE = ["binary","boolean","category"]
+NUM_ATTRIBUTE_TYPE = ["int","float"]
+
 def gibbs_sampling_one_pass(data,df_data):
     columns = df_data.columns
     for i in range(len(columns)):
@@ -33,6 +36,16 @@ def gibbs_sampling_one_pass_np(data_np,data_train_np, n_cols = -1):
         data_np[i] = values[0]
     return data_np
 
+def safe_dirichlet(alpha, max_attempts=1000):
+    alpha = np.asarray(alpha, dtype=np.float64)
+
+    for _ in range(max_attempts):
+        p = np.random.dirichlet(alpha)
+        if np.all(np.isfinite(p)) and np.all(p >= 0) and np.isclose(p.sum(), 1):
+            return p
+
+    raise RuntimeError(f"Failed to sample a valid Dirichlet distribution: {alpha}")
+
 def gibbs_sampling_one_pass_np_dict_Bayesian(data_np, translation_dict_values, translation_dict_freq, unique_vals, base_alpha, n_cols = -1):
     keep_col = np.array([True for _ in range(n_cols)])
     for i in range(n_cols):
@@ -45,7 +58,7 @@ def gibbs_sampling_one_pass_np_dict_Bayesian(data_np, translation_dict_values, t
         else:
             values = unique_vals[i]
             freq = np.zeros(len(values))
-        distribution = np.random.dirichlet(alpha=freq+base_alpha)
+        distribution = safe_dirichlet(freq+base_alpha)
         data_np[i] = np.random.choice(values,p=distribution)
     return data_np
 
@@ -85,8 +98,8 @@ def MCMC_Bayesian_learn_sample(args, alpha, term):
     info = get_info_file(args)[["Type", "Variable_name", "Bin_size"]]
     
     
-    name_cat = info[info["Type"].isin(["binary","category","boolean"])].reset_index()["Variable_name"]
-    name_num = info[info["Type"].isin(["int","float"])].reset_index()["Variable_name"]
+    name_cat = info[info["Type"].isin(CAT_ATTRIBUTE_TYPE)].reset_index()["Variable_name"]
+    name_num = info[info["Type"].isin(NUM_ATTRIBUTE_TYPE)].reset_index()["Variable_name"]
     columns = info["Variable_name"]
     
     df_data = import_data(os.path.join(data_dir, filename_training), columns, columns) # All variables are treated as categorical
@@ -114,14 +127,14 @@ def MCMC_Bayesian_learn_sample(args, alpha, term):
     opposite_data_tot = []
     
     for row in tqdm(data_tot):
-        new_row = np.zeros(n_cols, dtype="<U256")
+        new_row = np.zeros(n_cols, dtype=np.dtypes.StringDType())
         for i in range(n_cols):
             idx = np.array([True for _ in range(n_cols)])
             idx[i] = False
             new_row[i] = " ".join(row[idx])
         opposite_data_tot.append(new_row)
 
-    opposite_data_tot = np.array(opposite_data_tot, dtype="<U256")
+    opposite_data_tot = np.array(opposite_data_tot, dtype=np.dtypes.StringDType())
     
     unique_vals = []
         
@@ -163,7 +176,7 @@ def MCMC_Bayesian_learn_sample(args, alpha, term):
     ################
     
     print("\nSampling")
-    for i in tqdm(range(args.MCMC_Bayesian.warm_up+(args.n_generation)*args.MCMC_Bayesian.thinning)):
+    for i in tqdm(range(args.MCMC_Bayesian.warm_up+(args.n_generation)*args.MCMC_Bayesian.thinning+1)):
         data = gibbs_sampling_one_pass_np_dict_Bayesian(data,transl_values, transl_count, unique_vals, alpha, n_cols)
         if (i>args.MCMC_Bayesian.warm_up):
             if(i%args.MCMC_Bayesian.thinning==0):

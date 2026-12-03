@@ -10,6 +10,9 @@ from utils.utils_train import preprocess
 from utils.utils_dir import get_data_dir, get_folder_sampling, get_file_path_sampling
 from utils.utils_import import get_info_file, import_torch_model
 
+CAT_ATTRIBUTE_TYPE = ["binary","boolean","category"]
+NUM_ATTRIBUTE_TYPE = ["int","float"]
+
 def sample_beta_VAE_alone(args,beta, term, k=0): 
     
     print("\n\nSampling beta-VAE model on raw data\n\n")
@@ -46,10 +49,10 @@ def sample_beta_VAE_alone(args,beta, term, k=0):
     info = get_info_file(args)[["Type", "Variable_name"]]
 
 
-    idx_cat = np.arange(len(info))[info["Type"].isin(["binary","category","bool"])]
-    idx_num = np.arange(len(info))[info["Type"].isin(["int","float"])]
-    name_cat = info["Variable_name"][info["Type"].isin(["binary","category","bool"])]
-    name_num = info["Variable_name"][info["Type"].isin(["int","float"])]
+    idx_cat = np.arange(len(info))[info["Type"].isin(CAT_ATTRIBUTE_TYPE)]
+    idx_num = np.arange(len(info))[info["Type"].isin(NUM_ATTRIBUTE_TYPE)]
+    name_cat = info["Variable_name"][info["Type"].isin(CAT_ATTRIBUTE_TYPE)]
+    name_num = info["Variable_name"][info["Type"].isin(NUM_ATTRIBUTE_TYPE)]
 
 
     _, _, categories, d_numerical, num_inverse, cat_inverse = preprocess(data_dir, filename_training, name_cat, name_num, T_dict, inverse=True )
@@ -61,7 +64,7 @@ def sample_beta_VAE_alone(args,beta, term, k=0):
 
     model = Beta_VAE(categories, d_numerical, beta, k).to(device)
     
-    import_model = import_torch_model(args, "model", term) 
+    import_model = import_torch_model(args, "model", term, device)
 
     model.load_state_dict(import_model)
     
@@ -90,6 +93,7 @@ def sample_beta_VAE_alone(args,beta, term, k=0):
 
             syn_cat[i:i+n_batch] = syn_cat_temp.copy()
             syn_num[i:i+n_batch] = syn_num_temp.copy()
+            tot+=n_samples
 
     syn_num = num_inverse(syn_num)
     syn_cat = cat_inverse(syn_cat)
