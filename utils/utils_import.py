@@ -24,7 +24,7 @@ def import_data(filename, columns, columns_cat):
     return data
 
 
-def import_torch_model(config, name_model, term):
+def import_torch_model(config, name_model, term, device):
     path_model = get_model_torch_path(config, name_model, term)
-    model = torch.load(path_model)
+    model = torch.load(path_model, map_location=device)
     return model

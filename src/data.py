@@ -185,7 +185,6 @@ def cat_process_nans(X: ArrayDict, policy: Optional[CatNanPolicy]) -> ArrayDict:
         if policy is None:
             X_new = X
         elif policy == 'drop-rows':
-            print(X)
             X_new = X[~pd.isna(X).any(1)]
         elif policy == 'most_frequent':
             imputer = SimpleImputer(missing_values=CAT_MISSING_VALUE, strategy=policy)  # type: ignore[code]
@@ -219,19 +218,12 @@ def cat_drop_rare(X: ArrayDict, min_frequency: float) -> ArrayDict:
 def cat_drop_rare_min_count(X: ArrayDict, min_count: int) -> ArrayDict:
     assert 0 < min_count
     X_new = {x: X[x].copy() for x in X}
+    X_tot = pd.concat([X['train'], X['validation']], ignore_index=True)
     for column_idx in (X['train'].columns):
-        value_counts = X["train"][column_idx].value_counts()
+        value_counts = X_tot[column_idx].value_counts()
         popular_categories = value_counts[value_counts>=min_count].index
         for part in X_new:
             X_new[part].loc[~X_new[part][column_idx].isin(popular_categories),column_idx] = CAT_RARE_VALUE
-            # X_new[part].append(
-            #     [
-            #         (x if x in popular_categories else CAT_RARE_VALUE)
-            #         for x in X[part][:, column_idx].tolist()
-            #     ]
-            # )
-    # print(np.sort(X_new["train"]["iris"].unique()))
-    # raise("E")
     return X_new
 
 
