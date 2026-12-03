@@ -5,8 +5,8 @@ import os
 from evaluation.proportion_sampling import compute_proportion_file_from_unique_array_and_df, recover_lists_from_dictionnary, adapt_numerical_values, compute_values_combis
 from evaluation.metrics_proportion import get_df_scores_by_cat, get_scores_agg
 from evaluation.heatmap import generate_color_map_save, generate_color_map_filter_save
-from evaluation.metrics_privacy import Distance_to_Closest_Records,generate_histogram_DCR
-from evaluation.metrics_originality import get_proportion_from_original_data_df, get_proportion_from_original_data_df_not_in_other_df, get_rate_of_impossible_combinations
+from evaluation.metrics_privacy import Distance_to_Closest_Records, generate_histogram_DCR, Wasserstein_DCR, exact_match_rates
+from evaluation.metrics_originality import get_proportion_from_original_data_df, get_proportion_from_original_data_df_not_in_other_df, get_SSCIOD
 
 import matplotlib.pyplot as plt
 import plotly.graph_objects as go
@@ -87,11 +87,12 @@ def generate_plot_plotly(proportion_sample, proportion_ref, combi_names, values,
     generate_color_map_filter_save(proportion_ref,proportion_sample,path,f"Full_Heatmap_filter_{i}",2000, min_freq=10)
 
 
-def output_serie_eval(dict_unique_values, basename_file_save, 
-                      reference_DCR_file, proportion_test_file, 
-                      df_for_evaluation, dataset_test_df, 
-                      dataset_test_df_dcr, dataset_reference_training, 
-                      df_info, dir_path_save_results=None, save=False, max_size=1e10):
+def output_serie_eval(dict_unique_values, basename_file_save,
+                      reference_DCR_file, proportion_test_file,
+                      df_for_evaluation, dataset_test_df,
+                      dataset_test_df_dcr, dataset_reference_training,
+                      df_info, dir_path_save_results=None, save=False, max_size=1e10,
+                      proportion_train_file=None, ssciod_out_of_support="structural_zero"):
     
     ########################
     ### Initiate results ###
@@ -167,23 +168,24 @@ def output_serie_eval(dict_unique_values, basename_file_save,
 
     if save:
         generate_histogram_DCR(df_DCR, dir_path_save_results)
-    Wasserstein_distance_DCR = np.sqrt(1/(len(df_DCR))*np.sum(np.power(df_DCR["DCR train"].sort_values().values - df_DCR["DCR test"].sort_values().values,2)))
-    
-    
-    df_DCR_training_data = pd.read_csv(reference_DCR_file, sep=";")    
-    reference_WDCR = np.sqrt(1/(len(df_DCR_training_data))*np.sum(np.power(df_DCR_training_data["DCR test"].values,2)))
-    
-    rate_non_geo_list, rate_geo_list = [],[]
-    for i in range(1,4):
-        proportion_file = f"{basename_file_save}_{i}.npy"
-        proportion = np.load(proportion_file)
+    Wasserstein_distance_DCR = Wasserstein_DCR(df_DCR)
 
-        proportion_test = np.load(f"{proportion_test_file}_{i}.npy")
-        values = np.load(f"{proportion_test_file}_{i}_values.npy", allow_pickle=True)
-        combs = np.load(f"{proportion_test_file}_{i}_comb.npy")
-        rate_non_geo, rate_geo = get_rate_of_impossible_combinations(df_for_evaluation,df_info, proportion_test, proportion, columns, combs, values)
-        rate_non_geo_list.append(rate_non_geo)
-        rate_geo_list.append(rate_geo)
+
+    df_DCR_training_data = pd.read_csv(reference_DCR_file, sep=";")
+    reference_WDCR = Wasserstein_DCR(df_DCR_training_data)
+
+    ##############
+    ### SSCIOD ###
+    ##############
+    if proportion_train_file is None:
+        raise ValueError("proportion_train_file is required to compute SSCIOD on training ∪ testing data")
+    proportion_gen_2 = np.load(f"{basename_file_save}_2.npy")
+    proportion_observed_2 = np.load(f"{proportion_test_file}_2.npy") + np.load(f"{proportion_train_file}_2.npy")
+    values_2 = np.load(f"{proportion_test_file}_2_values.npy", allow_pickle=True)
+    combs_2 = np.load(f"{proportion_test_file}_2_comb.npy")
+    rate_non_geo, rate_geo = get_SSCIOD(df_for_evaluation, df_info, proportion_observed_2, proportion_gen_2,
+                                        columns, combs_2, values_2, dict_unique_values,
+                                        out_of_support=ssciod_out_of_support)
 
     if save:
         df_scores_agg.to_csv( os.path.join(dir_path_save_results, "scores.csv"), sep=";")
@@ -208,8 +210,8 @@ def output_serie_eval(dict_unique_values, basename_file_save,
     Ser_review["R2_1"] = f"{df_scores_agg["R2"]["Marginal"] :.3g}"
     Ser_review["R2_2"] = f"{df_scores_agg["R2"]["Bivariate"] :.3g}"
     Ser_review["R2_3"] = f"{df_scores_agg["R2"]["Trivariate"] :.3g}"
-    Ser_review["SSCIOD"] = f'{rate_geo_list[1]:.2%}'
-    Ser_review["SSCIOD (without geo)"] = f'{rate_non_geo_list[1]:.2%}'
+    Ser_review["SSCIOD"] = f'{rate_geo:.4%}'
+    Ser_review["SSCIOD (without geo)"] = f'{rate_non_geo:.4%}'
     Ser_review["Rate of copies (training)"] = f'{np.abs(get_proportion_from_original_data_df(dataset_reference_training,dataset_test_df,columns)-get_proportion_from_original_data_df(dataset_reference_training,df_for_evaluation,columns)):.2%}'
     Ser_review["Rate of copies (training, without geo)"] = f'{np.abs(get_proportion_from_original_data_df(dataset_reference_training,dataset_test_df,columns_without_geo)-get_proportion_from_original_data_df(dataset_reference_training,df_for_evaluation,columns_without_geo)):.2%}'
 
@@ -225,6 +227,8 @@ def output_serie_eval(dict_unique_values, basename_file_save,
         Ser_review["Rate of copies (in testing not in training, without geo)"] = f'{val:.2%}'
     Ser_review["Wasserstein-DCR"] = Wasserstein_distance_DCR
     Ser_review["Wasserstein-DCR ratio"] = Wasserstein_distance_DCR/reference_WDCR
+    for name, rate in exact_match_rates(df_DCR).items():
+        Ser_review[f"{name} [WDCR sets]"] = f'{rate:.4%}'
     
     return Ser_review
 
@@ -302,11 +306,11 @@ def full_evaluation(args, term_evaluation=""):
         # For future functionalities
         folder_test_file =  os.path.join("results","Proportion_save",attr_setname,args.dataset_evaluation,args.dataname)
         name_test_file = f"Proportion_test_data_distribution_{args.dataset_evaluation}_reference_data_{args.dataname}_{(filename_training).split(".")[0]}_{attr_setname}_{args.filename_test.split(".csv")[0]+args.special_model}"
-        WDCR_reference_file = f"WDCR_{args.dataset_evaluation}_{args.dataname}"
+        WDCR_reference_file = f"WDCR_{args.dataset_evaluation}_{args.dataname}_{(filename_training).split('.')[0]}"
     else:
         folder_test_file = os.path.join("results","Proportion_save",attr_setname,args.dataname,args.dataname)
         name_test_file = f"Proportion_reference_data_distribution_{args.dataname}_{(filename_training).split(".")[0]}_{attr_setname}_{args.filename_test.split(".csv")[0]+args.special_model}"
-        WDCR_reference_file = f"WDCR_{args.dataname}_{args.dataname}"
+        WDCR_reference_file = f"WDCR_{args.dataname}_{args.dataname}_{(filename_training).split('.')[0]}"
 
     proportion_test_file = os.path.join(folder_test_file, str(args.seed), (filename_training).split(".")[0] + "_" + attr_setname + "_" + args.filename_test.split(".csv")[0]+args.special_model)
 
@@ -322,14 +326,23 @@ def full_evaluation(args, term_evaluation=""):
             compute_proportion_file_from_unique_array_and_df(dict_unique_values, dataset_test.astype(str), columns, proportion_test_file, i, ".", True)
         else:
             print(f"Shape ({i}):", np.load(f"{proportion_test_file}_{i}.npy").shape)
-    
+
+    # Pair frequencies of the training data, for SSCIOD (observed pairs = training ∪ testing)
+    proportion_train_file = os.path.join(folder_test_file, str(args.seed), (filename_training).split(".")[0] + "_" + attr_setname + "_training_pairs" + args.special_model)
+    if (not os.path.isfile(f"{proportion_train_file}_2.npy")):
+        os.makedirs(os.path.dirname(os.path.abspath(f"{proportion_train_file}_2.npy")), exist_ok=True)
+        print("\nGenerate Proportion file (pairs) for training data")
+        compute_proportion_file_from_unique_array_and_df(dict_unique_values, dataset_train.astype(str), columns, proportion_train_file, 2, ".", False)
+
     WDCR_ref_file_path = os.path.join(os.path.dirname(proportion_test_file),WDCR_reference_file + ".csv")
 
     if (not os.path.isfile(WDCR_ref_file_path)):
         df_DCR_training_data = Distance_to_Closest_Records(dataset_train, dataset_train, dataset_test_WDCR, df_info.reset_index(),proportion_test_file)
         df_DCR_training_data.to_csv(WDCR_ref_file_path, sep=";", index=False)
 
-    ser_scores_generated = output_serie_eval(dict_unique_values,  os.path.join(folder_proportion_file_generated_data, basename),  WDCR_ref_file_path, proportion_test_file, df_sample, dataset_test, dataset_test_WDCR, dataset_train, df_info, dir_path_evaluation_generated_data, True)
+    ser_scores_generated = output_serie_eval(dict_unique_values,  os.path.join(folder_proportion_file_generated_data, basename),  WDCR_ref_file_path, proportion_test_file, df_sample, dataset_test, dataset_test_WDCR, dataset_train, df_info, dir_path_evaluation_generated_data, True,
+                                             proportion_train_file=proportion_train_file,
+                                             ssciod_out_of_support=getattr(args, "ssciod_out_of_support", "structural_zero"))
     
     res_pandas = pd.DataFrame([ser_scores_generated], index=[f"{args.attributes_setname}_{args.size_data_str}{term_evaluation}"])    
     overview_score_path = os.path.join(

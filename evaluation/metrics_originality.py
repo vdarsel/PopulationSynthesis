@@ -2,6 +2,89 @@ import numpy as np
 import pandas as pd
 from tqdm import tqdm
 
+from evaluation.proportion_sampling import adapt_numerical_values
+
+NUM_ATTRIBUTE_TYPE = ["int", "float"]
+OUT_OF_SUPPORT_POLICIES = ("structural_zero", "map_to_observed")
+
+
+def get_SSCIOD(df_generated, df_info, prop_observed, prop_gen, columns, combs, values,
+               dict_unique_values, out_of_support="structural_zero"):
+    """
+    SSCIOD : share of generated individuals having at
+    least one pair of modalities that appears in neither the training nor the testing data.
+
+    Parameters
+    ----------
+    df_generated : pd.DataFrame
+        Generated population, raw values (as loaded for evaluation).
+    df_info : pd.DataFrame
+        Attribute description (needs "Variable_name", "Type", "Geographical_attribute").
+    prop_observed : np.ndarray
+        Frequencies of every pair of modalities in the observed data. Pass
+        prop_train + prop_test: a pair is observed iff it appears in either set.
+    prop_gen : np.ndarray
+        Frequencies of every pair in the generated data (same ordering), computed after
+        adapt_numerical_values. Only used to pre-select the pairs worth checking.
+    columns, combs, values : np.ndarray
+        Attribute names, attribute indices and modality values of every pair
+        (the *_2_comb.npy and *_2_values.npy files).
+    dict_unique_values : dict
+        Observed modalities of every attribute (training ∪ testing), as strings.
+    out_of_support : {"structural_zero", "map_to_observed"}
+        Treatment of a generated numerical value never observed in the data (e.g. Age 107).
+        - "structural_zero" (Eq. 1.10): every pair involving this value is absent from the
+          data, so the individual is a structural zero.
+        - "map_to_observed": the value is first mapped to an observed value with
+          adapt_numerical_values, exactly as for SRMSE; the individual is then judged on
+          the mapped value.
+        A categorical value never observed is a structural zero under both policies.
+
+    Returns
+    -------
+    (float, float)
+        SSCIOD without geographical attributes, SSCIOD with all attributes.
+    """
+    if out_of_support not in OUT_OF_SUPPORT_POLICIES:
+        raise ValueError(f"out_of_support must be one of {OUT_OF_SUPPORT_POLICIES}")
+
+    columns = np.asarray(columns)
+    df = df_generated[list(columns)].reset_index(drop=True)
+    if out_of_support == "map_to_observed":
+        df = adapt_numerical_values(df, dict_unique_values, df_info)
+
+    info = df_info.set_index("Variable_name").loc[columns]
+    is_geo = info["Geographical_attribute"].to_numpy(bool)
+    is_num = info["Type"].isin(NUM_ATTRIBUTE_TYPE).to_numpy()
+
+    # 1. Values never observed in the data (every pair containing them is unobserved)
+    out_support = np.zeros((len(df), len(columns)), dtype=bool)
+    for j, col in enumerate(columns):
+        if is_num[j]:
+            observed = dict_unique_values[col].astype(float)
+            out_support[:, j] = ~np.isin(pd.to_numeric(df[col], errors="coerce").to_numpy(float), observed)
+        else:
+            out_support[:, j] = ~df[col].astype(str).isin(dict_unique_values[col]).to_numpy()
+
+    # 2. Pairs of observed values that never appear together in training ∪ testing
+    df_str = df.astype(str)
+    df_str["__row__"] = np.arange(len(df))
+    flagged_pair = {False: np.zeros(len(df), bool), True: np.zeros(len(df), bool)}  # key: pair has geo
+
+    mask = (prop_observed == 0) & (prop_gen != 0)
+    prob_combs = combs[mask].astype(int)
+    prob_values = values[mask].astype(str)
+    for pair in tqdm(np.unique(prob_combs, axis=0), desc="SSCIOD pairs"):
+        cols = list(columns[pair])
+        bad = pd.DataFrame(prob_values[(prob_combs == pair).all(1)], columns=cols).drop_duplicates()
+        rows = df_str[cols + ["__row__"]].merge(bad, on=cols, how="inner")["__row__"].to_numpy()
+        flagged_pair[bool(is_geo[pair].any())][rows] = True
+
+    sz_non_geo = out_support[:, ~is_geo].any(1) | flagged_pair[False]
+    sz_all = sz_non_geo | out_support[:, is_geo].any(1) | flagged_pair[True]
+    return float(sz_non_geo.mean()), float(sz_all.mean())
+
+
 def get_rate_of_impossible_combinations(df_generated, df_info, prop_ori, prop_gen, columns, combs, values):
     """
     Calculates the rate of impossible combinations in a generated dataset.
