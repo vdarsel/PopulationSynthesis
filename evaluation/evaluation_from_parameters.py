@@ -167,11 +167,11 @@ def output_serie_eval(dict_unique_values, basename_file_save,
 
     if save:
         generate_histogram_DCR(df_DCR, dir_path_save_results)
-    Wasserstein_distance_DCR = np.sqrt(1/(len(df_DCR)**2)*np.sum(np.power(df_DCR["DCR train"].sort_values().values - df_DCR["DCR test"].sort_values().values,2)))
+    Wasserstein_distance_DCR = np.sqrt(1/(len(df_DCR))*np.sum(np.power(df_DCR["DCR train"].sort_values().values - df_DCR["DCR test"].sort_values().values,2)))
     
     
     df_DCR_training_data = pd.read_csv(reference_DCR_file, sep=";")    
-    reference_WDCR = np.sqrt(1/(len(df_DCR_training_data)**2)*np.sum(np.power(df_DCR_training_data["DCR test"].values,2)))
+    reference_WDCR = np.sqrt(1/(len(df_DCR_training_data))*np.sum(np.power(df_DCR_training_data["DCR test"].values,2)))
     
     rate_non_geo_list, rate_geo_list = [],[]
     for i in range(1,4):
