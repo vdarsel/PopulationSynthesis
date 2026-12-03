@@ -65,11 +65,14 @@ def perform_IPF(dataset, unique_val_dict, dict_proportions, info, n_sample, max_
     vars_sql = ['"' + str(c).replace('"', '""') + '"' for c in vars]
     name_cols = ", ".join(vars_sql)
     # Create a temporary table from the query result
+    # ORDER BY: GROUP BY output order is not guaranteed (parallel hash aggregation). A fixed
+    # order makes the stochastic rounding below hit the same rows for a given seed.
     duckdb.sql(f"""
         CREATE TEMP TABLE table_potential_indiv_grouped AS
         SELECT {name_cols}, COUNT(*) AS count
         FROM dataset
         GROUP BY {name_cols}
+        ORDER BY {name_cols}
     """)
 
     # Now you can alter the temporary table
@@ -107,14 +110,16 @@ def perform_IPF(dataset, unique_val_dict, dict_proportions, info, n_sample, max_
         error= compute_error(unique_val_dict, dict_proportions, vars)
         print(error)
     
-    duckdb.sql("ALTER TABLE table_potential_indiv_grouped ADD COLUMN count FLOAT;")
+    duckdb.sql("ALTER TABLE table_potential_indiv_grouped ADD COLUMN count DOUBLE;")
     duckdb.sql(f"""
         UPDATE table_potential_indiv_grouped
         SET count = proportion*{n_sample}
     """)
-    
-    rows = duckdb.sql("SELECT * EXCLUDE(proportion, count) FROM table_potential_indiv_grouped").fetchall()
-    counts = duckdb.sql("SELECT count FROM table_potential_indiv_grouped").fetchall()
+
+    # One ordered query: rows and counts stay aligned and come out in the same order every run
+    result = duckdb.sql(f"SELECT {name_cols}, count FROM table_potential_indiv_grouped ORDER BY {name_cols}").fetchall()
+    rows = [r[:-1] for r in result]
+    counts = np.array([r[-1] for r in result], dtype=float)
 
         
     duckdb.sql("""

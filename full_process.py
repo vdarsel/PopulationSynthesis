@@ -1,4 +1,7 @@
-
+import os
+# Required by torch.use_deterministic_algorithms for cuBLAS (CUDA >= 10.2).
+# Must be set before torch is imported / CUDA is initialised.
+os.environ.setdefault("CUBLAS_WORKSPACE_CONFIG", ":4096:8")
 
 import argparse
 import yaml
