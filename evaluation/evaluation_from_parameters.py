@@ -343,6 +343,8 @@ def full_evaluation(args, term_evaluation=""):
     WDCR_ref_file_path = os.path.join(os.path.dirname(proportion_test_file),WDCR_reference_file + ".csv")
 
     if (not os.path.isfile(WDCR_ref_file_path)):
+        folder_path = os.path.dirname(os.path.abspath(WDCR_ref_file_path))
+        os.makedirs(folder_path, exist_ok=True)
         df_DCR_training_data = Distance_to_Closest_Records(dataset_train, dataset_train, dataset_test_WDCR, df_info.reset_index(),proportion_test_file)
         df_DCR_training_data.to_csv(WDCR_ref_file_path, sep=";", index=False)
 
