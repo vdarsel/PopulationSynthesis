@@ -217,10 +217,30 @@ def process_unseen_geographical_values_training(df_train, df_test, geo_attribute
     return df_train, df_test
 
 
-def extraction_testing_set_equal_size_training(testing_set_idx, testing_set_equal_size_training_idx, size_training_set):
+def extraction_testing_set_equal_size_training(testing_set_idx, testing_set_equal_size_training_idx, size_training_set,
+                                               max_size_imbalance=0.05):
+    '''
+    Build the WDCR testing set: same size as the training set, distinct rows from the testing set.
+
+    If the testing set has fewer rows than the training set (e.g. 50% validation split), the
+    WDCR testing set is the whole testing set, provided the training set is at most
+    (1 + max_size_imbalance) times larger. Same tolerance as in Distance_to_Closest_Records.
+    '''
     testing_set_equal_size_training_idx = np.array(list(set(testing_set_equal_size_training_idx).intersection(set(testing_set_idx))))
     
     print(len(testing_set_equal_size_training_idx), size_training_set, len(testing_set_idx))
+    if len(testing_set_idx) < size_training_set:
+        if size_training_set > (1 + max_size_imbalance) * len(testing_set_idx):
+            raise ValueError(
+                f"Testing set ({len(testing_set_idx)} rows) too small for the WDCR testing set: the training set "
+                f"({size_training_set} rows) is more than {max_size_imbalance:.0%} larger. Use a smaller training share."
+            )
+        print(
+            f"WDCR testing set smaller than the training set: {len(testing_set_idx)} testing rows available "
+            f"for {size_training_set} training rows (training set {size_training_set/len(testing_set_idx)-1:.2%} larger, "
+            f"tolerance {max_size_imbalance:.0%}). All testing rows are used; WDCR is slightly biased "
+            "towards the training set.")
+        size_training_set = len(testing_set_idx)
     if len(testing_set_equal_size_training_idx)<(size_training_set):
         idx_to_add = np.random.choice(np.setdiff1d(testing_set_idx, testing_set_equal_size_training_idx), size_training_set-len(testing_set_equal_size_training_idx), replace=False)
         testing_set_equal_size_training_idx = np.concat([testing_set_equal_size_training_idx, idx_to_add])
