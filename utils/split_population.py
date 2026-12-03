@@ -78,9 +78,9 @@ def generate_balance_dataset_according_to_specific_categories(dataframe: pd.Data
 
 
 
-def process_unseen_values_training_individual(df_train, df_test, geo_attributes):
+def process_unseen_values_training_individual(df_train, df_test, geo_attributes, cat_variables):
     print("Delete samples from testing dataset with unseen categorical modalities in testing dataset")
-    df_test = process_unseen_non_geographical_values(df_train, df_test, geo_attributes)
+    df_test = process_unseen_non_geographical_values(df_train, df_test, geo_attributes, cat_variables)
     print("Geographical attributes processing")
     df_train, df_test = process_unseen_geographical_values_training(df_train, df_test, geo_attributes)
     print("Processing over")
@@ -102,7 +102,7 @@ def process_unseen_values_training_household(df_train, df_test, geo_attributes):
         df_train.loc[:,attribute] = df_train["HouseholdID"].map(dict(zip(df_train_by_household_2.index, df_train_by_household_2[attribute])))
     return df_train, df_test_2
 
-def process_unseen_non_geographical_values(df_train, df_test, geo_attributes):
+def process_unseen_non_geographical_values(df_train, df_test, geo_attributes, cat_variables):
     """
     Remove test-set rows containing unseen non-geographical categorical values.
 
@@ -142,7 +142,7 @@ def process_unseen_non_geographical_values(df_train, df_test, geo_attributes):
     - The original `df_train` is not modified.
     """
     keep_index = pd.Series(1, index=df_test.index)
-    for col in df_train.columns:
+    for col in cat_variables:
         if (col not in geo_attributes)&(col!="HouseholdID"):
             df = pd.DataFrame([df_train[col].value_counts(normalize=True),df_test[col].value_counts(normalize=True)]).transpose()
             df.columns=["Training","Testing"]
@@ -264,10 +264,12 @@ def generate_training_data_split(args, data_file, split_size, dir, name_training
     dataname = args.dataname
     
     geo_attributes = geo_attributes_dict[dataname]
+    
+    cat_attributes = info["Variable_name"][info["Type"].isin(CAT_ATTRIBUTE_TYPE)].to_list()
 
     df_individual = pd.read_csv(data_file, sep=";", low_memory=False)
     
-    for attribute in info["Variable_name"][info["Type"].isin(CAT_ATTRIBUTE_TYPE)].to_list():
+    for attribute in cat_attributes:
         df_individual[attribute] = df_individual[attribute] .astype(str)
 
     balancing_criteria = balancing_criteria_dict[dataname]
@@ -289,7 +291,7 @@ def generate_training_data_split(args, data_file, split_size, dir, name_training
     if not os.path.isdir(dir):
         os.makedirs(dir)
     training_set, testing_set = generate_balance_dataset_according_to_specific_categories(df_individual, criteria_individual, split_size)
-    training_set, testing_set = process_unseen_values_training_individual(training_set, testing_set, geo_attributes)
+    training_set, testing_set = process_unseen_values_training_individual(training_set, testing_set, geo_attributes, cat_attributes)
 
     # For W-DCR computation, we construct a set with same size and propreties, see for details: 
     # Darsel, V., Come, E., \& Oukhellou, L. (2025) Robust and Reproducible Evaluation Framework for Population Synthesis Models—Application to Probabilistic and Deep Generative Models. (https://dx.doi.org/10.2139/ssrn.5295092), _Pre-Print available at SSRN 5295092_.
