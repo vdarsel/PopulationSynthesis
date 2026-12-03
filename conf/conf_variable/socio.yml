@@ -11,3 +11,5 @@ sample_folder: "Generated_data"
 folder_save: "French_Census_Data_2021_socio"
 
 attributes_setname: "Socio_set"  #possible values Basic_set	Socio_set	Extended_set Semi_Extended_set
+
+reference_dataset_file: 'full_dataset_Individual.csv'
