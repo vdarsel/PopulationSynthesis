@@ -363,7 +363,7 @@ class Encoder_model(nn.Module):
 
     def forward(self, x_num, x_cat):
         x = self.Tokenizer(x_num, x_cat)
-        z = self.VAE_Encoder(x)[:,1:]
+        z = self.VAE_Encoder(x) # The added dimension is removed while importing the embedding value -> utils.utils_train.get_input_embedded_training_data
         return z
 
     def token_value(self, x_num, x_cat):

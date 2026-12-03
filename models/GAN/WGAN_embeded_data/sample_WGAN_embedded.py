@@ -18,7 +18,8 @@ def sample_WGAN_embedding_data(args, term, k=256):
     
     device = args.device
 
-    train_z, _ = get_input_embedded_training_data(args)
+    train_z, validation_z = get_input_embedded_training_data(args)
+    train_z = np.concatenate([np.concatenate([train_z,validation_z])])
     
     
     #################
