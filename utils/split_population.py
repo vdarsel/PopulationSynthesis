@@ -86,21 +86,21 @@ def process_unseen_values_training_individual(df_train, df_test, geo_attributes,
     print("Processing over")
     return df_train, df_test
 
-def process_unseen_values_training_household(df_train, df_test, geo_attributes):
-    assert len(geo_attributes)>0
+# def process_unseen_values_training_household(df_train, df_test, geo_attributes):
+#     assert len(geo_attributes)>0
     
-    print("Delete samples from testing dataset with unseen categorical modalities in testing dataset")
-    df_test_2 = process_unseen_non_geographical_values(df_train, df_test)
-    print("Geographical attributes processing")
-    df_test_by_household = df_test_2.groupby("HouseholdID")[geo_attributes].first()
-    df_train_by_household = df_train.groupby("HouseholdID")[geo_attributes].first()
+#     print("Delete samples from testing dataset with unseen categorical modalities in testing dataset")
+#     df_test_2 = process_unseen_non_geographical_values(df_train, df_test)
+#     print("Geographical attributes processing")
+#     df_test_by_household = df_test_2.groupby("HouseholdID")[geo_attributes].first()
+#     df_train_by_household = df_train.groupby("HouseholdID")[geo_attributes].first()
     
-    df_train_by_household_2, df_test_by_household_2 = process_unseen_geographical_values_training(df_train_by_household, df_test_by_household.copy(), geo_attributes)
+#     df_train_by_household_2, df_test_by_household_2 = process_unseen_geographical_values_training(df_train_by_household, df_test_by_household.copy(), geo_attributes)
             
-    for attribute in geo_attributes:
-        df_test_2.loc[:,attribute] = df_test_2["HouseholdID"].map(dict(zip(df_test_by_household_2.index, df_test_by_household_2[attribute])))
-        df_train.loc[:,attribute] = df_train["HouseholdID"].map(dict(zip(df_train_by_household_2.index, df_train_by_household_2[attribute])))
-    return df_train, df_test_2
+#     for attribute in geo_attributes:
+#         df_test_2.loc[:,attribute] = df_test_2["HouseholdID"].map(dict(zip(df_test_by_household_2.index, df_test_by_household_2[attribute])))
+#         df_train.loc[:,attribute] = df_train["HouseholdID"].map(dict(zip(df_train_by_household_2.index, df_train_by_household_2[attribute])))
+#     return df_train, df_test_2
 
 def process_unseen_non_geographical_values(df_train, df_test, geo_attributes, cat_variables):
     """
