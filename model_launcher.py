@@ -34,11 +34,14 @@ from models.Monte_Carlo_Markov_Chain.Bayesian.MCMC_Bayesian import MCMC_Bayesian
 
 from models.Direct_Inflating.Direct_Inflating import train_sample_Direct_Inflating
 
+from models.Post_Processing.Iterative_Proportional_Fitting import IPF_refiting_on_generated_population
+
 from utils.utils_dir import get_ckpt_dir, get_model_torch_path
 
 def learn_transformer_vae_if_needed(config):
+    term=config.term
     ckpt_dir = get_ckpt_dir(config)
-    if (config.force_training_embedding) or (not os.path.isfile(os.path.join(ckpt_dir,"train_z.npy"))):
+    if (config.force_training_embedding) or (not os.path.isfile(os.path.join(ckpt_dir,f"train_z{term}.npy"))):
         learn_encoding_Transformer_VAE(config)
 
 
@@ -51,10 +54,31 @@ class Model_for_Population_Synthesis:
     
     def sample(self, config):
         pass
-    
+            
+    def get_hyperparameters(self):
+        return None        
+        
+
     def termination_saving(self):    
         pass
 
+class Refitting_for_Population_Synthesis:
+    def __init__(self):
+        pass
+    def train_if_needed(self, config):
+        pass
+    
+    def sample(self, config):
+        self.refitting(config)
+            
+    def get_hyperparameters(self):
+        return None        
+
+    def refitting(self, config):
+        pass        
+
+    def termination_saving(self):    
+        pass
 
 #####################################################
 ###                   Diffusion                   ###
@@ -62,8 +86,9 @@ class Model_for_Population_Synthesis:
 
 class Diffusion_model(Model_for_Population_Synthesis):
     
-    def __init__(self, projection_dim):
+    def __init__(self, projection_dim, term=""):
         self.dim = projection_dim
+        self.term=term
         
     def train_if_needed(self, config):
         learn_transformer_vae_if_needed(config)
@@ -72,6 +97,9 @@ class Diffusion_model(Model_for_Population_Synthesis):
         
         if (config.force_training) or (not os.path.isfile(model_path)):
             train_Diffusion_from_embedded_data(config, self.termination_saving(),self.dim)
+            
+    def get_hyperparameters(self):
+        return (self.dim,)        
     
     def sample(self, config):
         sample_Diffusion_from_embedded_data(config, self.termination_saving(), self.dim)
@@ -79,7 +107,7 @@ class Diffusion_model(Model_for_Population_Synthesis):
         decode_Transformer_VAE(config, self.termination_saving())
 
     def termination_saving(self):    
-        return f"_diffusion_{self.dim}"
+        return f"_diffusion_{self.dim}{self.term}"
     
 
 #####################################################
@@ -88,9 +116,10 @@ class Diffusion_model(Model_for_Population_Synthesis):
 
 
 class beta_VAE_embedding(Model_for_Population_Synthesis):
-    def __init__(self, beta, dim):
+    def __init__(self, beta, dim, term=""):
         self.beta = beta
         self.dim = dim
+        self.term=term
 
     def train_if_needed(self, config):
         learn_transformer_vae_if_needed(config)
@@ -99,6 +128,9 @@ class beta_VAE_embedding(Model_for_Population_Synthesis):
     
         if (config.force_training) or (not os.path.isfile(model_path)):
             train_beta_VAE_from_embedded_data(config, self.beta, self.termination_saving(), self.dim)
+            
+    def get_hyperparameters(self):
+        return (self.dim,self.beta)        
         
     def sample(self, config):
         sample_beta_VAE_from_embedded_data(config, self.beta, self.termination_saving(), self.dim)
@@ -106,13 +138,15 @@ class beta_VAE_embedding(Model_for_Population_Synthesis):
         decode_Transformer_VAE(config,self.termination_saving())
 
     def termination_saving(self):    
-        return f"_beta_VAE_(embedding)_beta_{f"{self.beta}".replace(".","_")}_{self.dim}"
+        beta_str = f"{self.beta}".replace(".","_")
+        return f"_beta_VAE_(embedding)_beta_{beta_str}_{self.dim}{self.term}"
         
     
 class beta_VAE(Model_for_Population_Synthesis):
-    def __init__(self, beta, dim):
+    def __init__(self, beta, dim, term=""):
         self.beta = beta
         self.dim = dim
+        self.term=term
     
     def train_if_needed(self, config):
          
@@ -120,17 +154,22 @@ class beta_VAE(Model_for_Population_Synthesis):
     
         if (config.force_training) or (not os.path.isfile(model_path)):
             train_beta_VAE_alone(config, self.beta, self.termination_saving(),  self.dim)
+            
+    def get_hyperparameters(self):
+        return (self.dim,self.beta)        
         
     def sample(self, config):
         sample_beta_VAE_alone(config, self.beta, self.termination_saving(), self.dim)
         
     def termination_saving(self):
-        return f"_beta_VAE_beta_{f"{self.beta}".replace(".","_")}_dim_{self.dim}"
+        beta_str = f"{self.beta}".replace(".","_")
+        return f"_beta_VAE_beta_{beta_str}_dim_{self.dim}{self.term}"
 
 class TVAE(Model_for_Population_Synthesis):
-    def __init__(self, beta, dim):
+    def __init__(self, beta, dim, term=""):
         self.beta = beta
         self.dim = dim
+        self.term = term
 
     def train_if_needed(self, config):
          
@@ -138,20 +177,25 @@ class TVAE(Model_for_Population_Synthesis):
     
         if (config.force_training) or (not os.path.isfile(model_path)):
             train_TVAE(config, self.beta, self.termination_saving(), self.dim)
-    
+            
+    def get_hyperparameters(self):
+        return (self.dim,self.beta)        
+        
     def sample(self, config):
         sample_TVAE(config, self.beta, self.termination_saving(), self.dim)
     
     def termination_saving(self):
-        return f"_TVAE_beta_{f"{self.beta}".replace(".","_")}_{self.dim}"
+        beta_str = f"{self.beta}".replace(".","_")
+        return f"_TVAE_beta_{beta_str}_{self.dim}{self.term}"
 
 #####################################################
 ###                     GAN                       ###
 #####################################################
 
 class WGAN_embedding(Model_for_Population_Synthesis):
-    def __init__(self, dim):
+    def __init__(self, dim, term=""):
         self.dim = dim
+        self.term=term
     
     def train_if_needed(self, config):
         learn_transformer_vae_if_needed(config)
@@ -161,16 +205,20 @@ class WGAN_embedding(Model_for_Population_Synthesis):
         if (config.force_training) or (not os.path.isfile(model_path)):
             train_WGAN_embedding_data(config, self.termination_saving(), self.dim)
             
+    def get_hyperparameters(self):
+        return (self.dim,)        
+    
     def sample(self, config):
         sample_WGAN_embedding_data(config, self.termination_saving(), self.dim)
         decode_Transformer_VAE(config,self.termination_saving())
     
     def termination_saving(self):
-        return f"_WGAN_(embedding)_{self.dim}"
+        return f"_WGAN_(embedding)_{self.dim}{self.term}"
 
 class WGAN(Model_for_Population_Synthesis):
-    def __init__(self, dim):
+    def __init__(self, dim, term=""):
         self.dim = dim
+        self.term=term
         
     def train_if_needed(self, config):
          
@@ -178,58 +226,82 @@ class WGAN(Model_for_Population_Synthesis):
     
         if (config.force_training) or (not os.path.isfile(model_path)):
             train_WGAN_alone(config, self.termination_saving(), self.dim)
+            
+    def get_hyperparameters(self):
+        return (self.dim,)        
     
     def sample(self, config):
         sample_WGAN_alone(config, self.termination_saving(), self.dim)
 
     def termination_saving(self):
-        return f"_WGAN_{self.dim}"
+        return f"_WGAN_{self.dim}{self.term}"
 
 #####################################################
 ###                    MCMC                       ###
 #####################################################
 
 class MCMC_frequentist(Model_for_Population_Synthesis):
+    def __init__(self, term=""):
+        self.term = term
     def sample(self, config):
-        MCMC_frequentist_learn_sample(config)
+        MCMC_frequentist_learn_sample(config, self.termination_saving())
     def termination_saving(self):
-        return "_MCMC"
+        return f"_MCMC{self.term}"
 
 
 class MCMC_Bayesian(Model_for_Population_Synthesis):
-    def __init__(self, alpha):
+    def __init__(self, alpha, term=""):
         self.alpha = alpha
+        self.term = term
+            
+    def get_hyperparameters(self):
+        return (self.alpha,)       
+     
     def sample(self, config):
         MCMC_Bayesian_learn_sample(config, self.alpha, self.termination_saving())
+        
     def termination_saving(self):
-        return f"_MCMC_Bayesian_{f"{self.alpha}".replace(".","_")}"
+        alpha_str = f"{self.alpha}".replace(".","_")
+        return f"_MCMC_Bayesian_{alpha_str}{self.term}"
 
 #####################################################
 ###              LCA                 ###
 #####################################################
 
 class LCA(Model_for_Population_Synthesis):
+    def __init__(self, term=""):
+        self.term = term
+        
     def sample(self, config):
-        train_sample_LCA(config)
+        train_sample_LCA(config, self.termination_saving())
+        
     def termination_saving(self):
-        return "_LCA"
+        return f"_LCA{self.term}"
 
 #####################################################
 ###              Bayesian Network                 ###
 #####################################################
 
 class Bayesian_Network_hill(Model_for_Population_Synthesis):
+    def __init__(self, term=""):
+        self.term = term
+        
     def sample(self, config):
-        train_sample_BN_hill_climb(config)
+        train_sample_BN_hill_climb(config, self.termination_saving())
+        
     def termination_saving(self):
-        return "_Bayesian_Network_Hill_Climb"
+        return f"_Bayesian_Network_Hill_Climb{self.term}"
 
 
 class Bayesian_Network_tree(Model_for_Population_Synthesis):
+    def __init__(self, term=""):
+        self.term = term
+        
     def sample(self, config):
-        train_sample_BN_tree(config)
+        train_sample_BN_tree(config, self.termination_saving())
+    
     def termination_saving(self):
-        return "_Bayesian_Network_Tree"
+        return f"_Bayesian_Network_Tree{self.term}"
     
     
 #####################################################
@@ -237,8 +309,29 @@ class Bayesian_Network_tree(Model_for_Population_Synthesis):
 #####################################################
 
 class Direct_Inflating(Model_for_Population_Synthesis):
+    def __init__(self, term=""):
+        self.term = term
+        
     def sample(self, config):
-        train_sample_Direct_Inflating(config)
+        train_sample_Direct_Inflating(config, self.termination_saving())
+        
     def termination_saving(self):
-        return "_Direct_Inflating"
+        return f"_Direct_Inflating{self.term}"
+    
+    
+    
+    
+#####################################################
+###            IPF Post-Processing                ###
+#####################################################
+
+class IPF_Refitting(Refitting_for_Population_Synthesis):
+    def __init__(self, initial_model: Model_for_Population_Synthesis):
+        self.first_model = initial_model
+        
+    def refitting(self, config):
+        IPF_refiting_on_generated_population(config, self.first_model.termination_saving(), self.termination_saving())
+        
+    def termination_saving(self):
+        return f"{self.first_model.termination_saving()}_IPF_Post"
     

@@ -121,6 +121,15 @@ Diffusion_embedded:
   batch_size: 1024
   patience_max: 50
 
+
+#####################
+### IPF Refitting ###
+#####################
+
+IPF_Refitting:
+  max_iter: 40
+  error_max: 0.0025
+
 ###############################################
 ############ Generation parameters ############
 ###############################################
