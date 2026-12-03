@@ -20,6 +20,8 @@ from utils.utils_import import get_info_file
 from utils.utils_time import save_time
 
 
+CAT_ATTRIBUTE_TYPE = ["binary","boolean","category"]
+NUM_ATTRIBUTE_TYPE = ["int","float"]
 
 
 def compute_loss(X_num, X_cat, Recon_X_num, Recon_X_cat, mu_z, logvar_z):
@@ -90,8 +92,8 @@ def learn_encoding_Transformer_VAE(args):
 
     info = get_info_file(args)[["Type", "Variable_name"]]
 
-    name_cat = info["Variable_name"][info["Type"].isin(["binary","cat", "bool", "category"])].to_list()
-    name_num = info["Variable_name"][info["Type"].isin(["int","cont", "int64","float64"])].to_list()
+    name_cat = info["Variable_name"][info["Type"].isin(CAT_ATTRIBUTE_TYPE)].to_list()
+    name_num = info["Variable_name"][info["Type"].isin(NUM_ATTRIBUTE_TYPE)].to_list()
 
 
     ckpt_dir = get_ckpt_dir(args)

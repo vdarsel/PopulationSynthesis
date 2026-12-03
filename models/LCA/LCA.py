@@ -25,6 +25,9 @@ def data_to_numpy(data):
     return res, dict_inverse
         
 
+CAT_ATTRIBUTE_TYPE = ["binary","boolean","category"]
+NUM_ATTRIBUTE_TYPE = ["int","float"]
+
 
 def find_best_numbers_clusters(filters, pop):
     k_min,k_max = 2, 40
@@ -213,8 +216,8 @@ def train_sample_LCA(args, term):
 
     info = get_info_file(args)[["Type", "Variable_name", "Bin_size"]]
     
-    name_cat = info[info["Type"].isin(["binary","category","bool"])].reset_index()["Variable_name"]
-    name_num = info[info["Type"].isin(["int","float"])].reset_index()["Variable_name"]
+    name_cat = info[info["Type"].isin(CAT_ATTRIBUTE_TYPE)].reset_index()["Variable_name"]
+    name_num = info[info["Type"].isin(NUM_ATTRIBUTE_TYPE)].reset_index()["Variable_name"]
     
     columns = info["Variable_name"]
     

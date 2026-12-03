@@ -7,6 +7,11 @@ from shutil import make_archive
 from utils.utils_dir import get_info_path
 # from utils.utils_import import get_info_file
 
+
+CAT_ATTRIBUTE_TYPE = ["binary","boolean","category"]
+NUM_ATTRIBUTE_TYPE = ["int","float"]
+
+
 split_sizes = [0.03*0.01,1*0.01]
 
 geo_attributes_dict = {"Swedish_Synthetic_Data": ["Municipality"],
@@ -262,7 +267,7 @@ def generate_training_data_split(args, data_file, split_size, dir, name_training
 
     df_individual = pd.read_csv(data_file, sep=";", low_memory=False)
     
-    for attribute in info["Variable_name"][info["Type"].isin(["binary","category", "bool"])].to_list():
+    for attribute in info["Variable_name"][info["Type"].isin(CAT_ATTRIBUTE_TYPE)].to_list():
         df_individual[attribute] = df_individual[attribute] .astype(str)
 
     balancing_criteria = balancing_criteria_dict[dataname]

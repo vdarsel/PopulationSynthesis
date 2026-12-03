@@ -25,6 +25,9 @@ ArrayDict = Dict[str, np.ndarray]
 TensorDict = Dict[str, torch.Tensor]
 
 
+CAT_ATTRIBUTE_TYPE = ["binary","boolean","category"]
+NUM_ATTRIBUTE_TYPE = ["int","float"]
+
 CAT_MISSING_VALUE = 'nan'
 CAT_RARE_VALUE = '__rare__'
 Normalization = Literal['standard', 'quantile', 'minmax']
@@ -74,8 +77,8 @@ class Dataset:
                 for x in splits
             }
         info = pd.read_csv(dir_ / 'info.csv', sep=";")
-        idx_cat = info["Variable_name"][info["Type"].isin(["binary","category","bool"])]
-        idx_num = info["Variable_name"][info["Type"].isin(["int","float"])]
+        idx_cat = info["Variable_name"][info["Type"].isin(CAT_ATTRIBUTE_TYPE)]
+        idx_num = info["Variable_name"][info["Type"].isin(NUM_ATTRIBUTE_TYPE)]
 
         data = load()
 

@@ -23,6 +23,10 @@ from utils.utils_time import save_time
 warnings.filterwarnings('ignore')
 
 
+CAT_ATTRIBUTE_TYPE = ["binary","boolean","category"]
+NUM_ATTRIBUTE_TYPE = ["int","float"]
+
+
 def train_TVAE(args, beta, term, dim=256):
 
     print("\n\nTraining TVAE on raw data\n\n")
@@ -43,7 +47,7 @@ def train_TVAE(args, beta, term, dim=256):
     info = get_info_file(args)[["Type", "Variable_name"]]
 
     columns = info["Variable_name"]
-    name_cat = info["Variable_name"][(info["Type"].isin(["binary","cat","bool","category"]))].to_list()
+    name_cat = info["Variable_name"][(info["Type"].isin(CAT_ATTRIBUTE_TYPE))].to_list()
 
     ckpt_dir = get_ckpt_dir(args)
     
