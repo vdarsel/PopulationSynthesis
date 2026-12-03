@@ -123,7 +123,7 @@ if __name__ == '__main__':
     dir_data =  get_data_dir(config)
     file_training = os.path.join(dir_data, config.filename_training)
     if not os.path.isfile(file_training):
-        original_file = os.path.join("Data",config.dataname,config.reference_dataset_file)
+        original_file = os.path.join("data",config.dataname,config.reference_dataset_file)
         generate_training_data_split(config, original_file, args.size_data*0.01, dir_data, 
                                      config.filename_training, config.filename_test, config.filename_test_WDCR)
     
