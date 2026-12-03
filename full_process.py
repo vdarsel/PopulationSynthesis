@@ -12,6 +12,8 @@ dims = [  20,   62,  200,  632, 2000]
 betas = [0.01,0.03,0.1,0.3,1]
 alphas = [0.01, 0.1, 1, 10]
 
+size_validation = 0.5
+
 def set_seed(seed):
     np.random.seed(seed)
     torch.manual_seed(seed)
@@ -37,7 +39,6 @@ if __name__ == '__main__':
     parser.add_argument('--variable', type=str, required=False, default=None)
     parser.add_argument('--size_data', type=float, required=False, default=1)
     
-    parser.add_argument('--size_validation', type=float, required=False, default=0.5)
     parser.add_argument('--seed', type=int, required=False, default=0)    
     
     parser.add_argument("--no_evaluation", action='store_true')
@@ -78,7 +79,7 @@ if __name__ == '__main__':
     from utils.utils_dir import get_data_dir
     from utils.split_population import generate_training_data_split
 
-    assert args.size_validation>=0.5
+    assert size_validation>=0.5
     
     with open(os.path.join("conf","conf_variable", args.variable + ".yml",), "r") as f:
         config_ = yaml.safe_load(f)
@@ -128,7 +129,6 @@ if __name__ == '__main__':
     config.filename_test_WDCR_origin = config.filename_test_WDCR
     config.sample_folder_size_origin = config.sample_folder_size
         
-    # root_name = f"validation_{(config.filename_training_origin.split("training_")[1]).split(".csv")[0]}_{str(args.size_validation).replace(".","_")}"
     missing = False
     files = [os.path.join("Validation_split",config.filename_training), 
              os.path.join("Validation_split",config.filename_test), 
@@ -141,18 +141,18 @@ if __name__ == '__main__':
     if missing:
         set_seed(seed)
         dir_data_validation = os.path.join(dir_data, "Validation_split")
-        generate_training_data_split(config, file_training, 1-args.size_validation, dir_data_validation,
+        generate_training_data_split(config, file_training, 1-size_validation, dir_data_validation,
                                      config.filename_training, config.filename_test, config.filename_test_WDCR)
 
 
     config.filename_training= files[0]
     config.filename_test= files[1]
     config.filename_test_WDCR= files[2]
-    config.sample_folder_size = f"{config.sample_folder_size_origin}_val_{str(args.size_validation).replace(".","_")}"
+    config.sample_folder_size = f"{config.sample_folder_size_origin}_val_{str(size_validation).replace(".","_")}"
 
     models_validation = []
     
-    term_val = f"_val_{str(args.size_validation).replace(".","_")}"
+    term_val = f"_val_{str(size_validation).replace(".","_")}"
     config.term = term_val
     
     
