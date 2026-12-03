@@ -1,0 +1,15 @@
+gpu: 0
+# put -1 to force using cpu, otherwise the number of the corresponding gpu in conda (see torch.cuda.list_gpu_processes()) 
+
+dataname: "Swedish_Synthetic_Data"
+dataset_evaluation: "Swedish_Synthetic_Data"
+
+infoname: "info_SW.csv"
+
+sample_folder: "Generated_data"
+
+folder_save: "Swedish_Synthetic_Data_extended"
+
+attributes_setname: "Extended_set"  #possible values Basic_set	Socio_set	Extended_set Semi_Extended_set
+
+reference_dataset_file: 'full_dataset_Individual.csv'
