@@ -1,0 +1,24 @@
+Variable_name;Type;# unique;Basic_set;Socio_set;Extended_set;Geographical_attribute;Bin_size
+Gender;binary;2;True;True;True;False;1
+Age;int;106;True;True;True;False;15
+Marital_status;category;3;False;True;True;False;1
+Employment_status;binary;2;True;True;True;False;1
+Studenthood_status;binary;2;True;True;True;False;1
+Income_class;category;5;False;True;True;False;1
+Number_of_cars_Indiv;int;4;False;True;True;False;1
+Municipality;category;290;False;True;True;True;1
+First_Activity_Start_Time;int;144;False;False;True;False;1
+Last_Activity_End_Time;int;141;False;False;True;False;1
+#_of_Bike_trips;int;17;False;False;True;False;1
+#_of_Car_trips;int;18;False;False;True;False;1
+#_of_CarPassenger_trips;int;17;False;False;True;False;1
+#_of_PublicTransport_trips;int;17;False;False;True;False;1
+#_of_Walking_trips;int;18;False;False;True;False;1
+#_of_Home_activities;int;7;False;False;True;False;1
+#_of_Other_activities;int;12;False;False;True;False;1
+#_of_School_activities;int;4;False;False;True;False;1
+#_of_Work_activities;int;7;False;False;True;False;1
+Household_Type;category;3;False;True;True;False;1
+Household_Size;int;61;True;True;True;False;1
+Number_of_children;int;39;False;True;True;False;1
+Number_of_cars_HH;int;26;False;True;True;False;1
