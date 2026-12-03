@@ -147,7 +147,7 @@ def get_df_scores_by_cat(props_sample, props_original, combi, combi_names, i):
     df["SRMSE"] = [np.sqrt(np.sum(np.power(prop_sample-prop_original,2))*len(prop_sample)) for prop_sample, prop_original in zip(props_sample, props_original)]
     df["Hellinger"] = [np.sum(1/2*np.power(np.sqrt(prop_sample)-np.sqrt(prop_original),2))  for prop_sample, prop_original in zip(props_sample, props_original)]
     df["Pearson"] = [(np.sum((prop_original-np.mean(prop_original))*(prop_sample-np.mean(prop_sample))))/(np.sqrt(np.sum(np.power(prop_original-np.mean(prop_original),2))*np.sum(np.power(prop_sample-np.mean(prop_sample),2)))) for prop_sample, prop_original in zip(props_sample, props_original)] 
-    df["R2"] = [1-(np.sum(np.power(prop_sample-prop_original,2))/(np.var(prop_original)*(len(prop_sample)-1))) for prop_sample, prop_original in zip(props_sample, props_original)]
+    df["R2"] = [1-(np.sum(np.power(prop_sample-prop_original,2))/(np.var(prop_original, ddof=1)*(len(prop_sample)-1))) for prop_sample, prop_original in zip(props_sample, props_original)]
     return df
 
 def get_scores_by_cat(prop_sample, prop_original, combi, i):

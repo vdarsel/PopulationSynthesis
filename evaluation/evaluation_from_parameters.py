@@ -2,7 +2,7 @@ import numpy as np
 import pandas as pd
 import os
 
-from evaluation.proportion_sampling import compute_proportion_file_from_unique_array_and_df, recover_lists_from_dictionnary, adapt_numerical_values
+from evaluation.proportion_sampling import compute_proportion_file_from_unique_array_and_df, recover_lists_from_dictionnary, adapt_numerical_values, compute_values_combis
 from evaluation.metrics_proportion import get_df_scores_by_cat, get_scores_agg
 from evaluation.heatmap import generate_color_map_save, generate_color_map_filter_save
 from evaluation.metrics_privacy import Distance_to_Closest_Records,generate_histogram_DCR
@@ -12,9 +12,12 @@ import matplotlib.pyplot as plt
 import plotly.graph_objects as go
 
 from utils.utils_import import get_info_file
-from utils.utils_dir import get_file_path_sampling, get_data_dir, get_testing_data_dir, get_folder_evaluation, get_filename_sampling
+from utils.utils_dir import get_file_path_sampling, get_data_dir, get_testing_data_dir, get_folder_evaluation, get_filename_sampling, get_unique_value_dir
+from utils.utils_unique_values import get_dict_unique_values
 
 CAT_RARE_VALUE = '__rare__'
+CAT_ATTRIBUTE_TYPE = ["binary","boolean","category"]
+NUM_ATTRIBUTE_TYPE = ["int","float"]
 
 def preprocessing_cat_data_dataframe_sampling(dataset_ref: pd.DataFrame, min_count, cols_cat, other_dataset : list[pd.DataFrame] = []):
     if(len(cols_cat)>0):
@@ -84,7 +87,11 @@ def generate_plot_plotly(proportion_sample, proportion_ref, combi_names, values,
     generate_color_map_filter_save(proportion_ref,proportion_sample,path,f"Full_Heatmap_filter_{i}",2000, min_freq=10)
 
 
-def output_serie_eval(dict_unique_values, basename_file_save, reference_DCR_file, proportion_test_file, df_for_evaluation, dataset_test_df, dataset_test_df_dcr, dataset_reference_training, df_info, dir_path_save_results=None, save=False):
+def output_serie_eval(dict_unique_values, basename_file_save, 
+                      reference_DCR_file, proportion_test_file, 
+                      df_for_evaluation, dataset_test_df, 
+                      dataset_test_df_dcr, dataset_reference_training, 
+                      df_info, dir_path_save_results=None, save=False, max_size=1e10):
     
     ########################
     ### Initiate results ###
@@ -128,10 +135,15 @@ def output_serie_eval(dict_unique_values, basename_file_save, reference_DCR_file
 
         proportion_concat = np.load(proportion_file)
         proportion_test_concat = np.load(f"{proportion_test_file}_{i}.npy")
-        combi_concat = np.load(combi_test_file).astype(int)
-        combi_names_concat = columns[combi_concat]
-        values_test_concat = np.load(value_test_file, allow_pickle=True)
         
+        if (os.path.getsize(combi_test_file)>max_size)|(os.path.getsize(value_test_file)>max_size):
+            values_test_concat, combi_concat = compute_values_combis(dict_unique_values, columns, i)
+            combi_names_concat = columns[combi_concat]
+        else:
+            combi_concat = np.load(combi_test_file).astype(int)
+            combi_names_concat = columns[combi_concat]
+            values_test_concat = np.load(value_test_file, allow_pickle=True)
+                
         proportion = recover_lists_from_dictionnary(columns, dict_unique_values, proportion_concat, i)
         proportion_test = recover_lists_from_dictionnary(columns, dict_unique_values, proportion_test_concat, i)
         combi_list = np.array([a[0] for a in recover_lists_from_dictionnary(columns, dict_unique_values, combi_concat, i)]).astype(int)
@@ -246,9 +258,9 @@ def full_evaluation(args, term_evaluation=""):
     if not os.path.isdir(folder_proportion_file_generated_data):
         os.makedirs(folder_proportion_file_generated_data)
     
-    file_test = os.path.join(datapath_training, args.filename_test.split(".csv")[0] + args.special_model+".csv")
+    file_test = os.path.join(datapath_testing, args.filename_test.split(".csv")[0] + args.special_model+".csv")
     file_test_WDCR = os.path.join(datapath_testing, args.filename_test_WDCR.split(".csv")[0] + args.special_model+".csv")
-    file_train = os.path.join(datapath_testing, filename_training)
+    file_train = os.path.join(datapath_training, filename_training)
     
     #################
     ### Load data ###
@@ -257,11 +269,11 @@ def full_evaluation(args, term_evaluation=""):
     df_info = get_info_file(args)
 
     columns = df_info["Variable_name"].to_numpy()
-    name_cat = df_info["Variable_name"][(df_info["Type"].isin(["binary","boolean","category"]))].to_list()
+    name_cat = df_info["Variable_name"][(df_info["Type"].isin(CAT_ATTRIBUTE_TYPE))].to_list()
 
     def load_data(filename, df_info):
         data = pd.read_csv(filename, sep=";", low_memory=False,usecols=df_info["Variable_name"])
-        for idx in df_info[df_info["Type"].isin(["binary","boolean","category"])]["Variable_name"]:
+        for idx in df_info[df_info["Type"].isin(CAT_ATTRIBUTE_TYPE)]["Variable_name"]:
             data[idx] = data[idx].astype(str)
         for idx in df_info[df_info["Type"].isin(["int"])]["Variable_name"]:
             data[idx] = data[idx].astype(int)
@@ -283,18 +295,8 @@ def full_evaluation(args, term_evaluation=""):
     
     df_sample = load_data(filename, df_info)
 
-    dict_unique_values = {}
-    for col in columns:
-        folder_unique_file =  os.path.join("results","Proportion_save","Unique_Values_Census_2021",filename_training.split(".csv")[0])
-        unique_file =  os.path.join(folder_unique_file,f"unique_values_{col}.npy")
-        if (not os.path.isfile(unique_file)):
-            if (not os.path.isdir(folder_unique_file)):
-                os.makedirs(folder_unique_file)
-            unique_values = np.sort(dataset_test[col].unique())
-            np.save(unique_file, unique_values, allow_pickle=True)
-            
-        unique_values = np.load(unique_file, allow_pickle=True).astype(str)
-        dict_unique_values[col] = np.sort(unique_values)
+
+    dict_unique_values = get_dict_unique_values(args, pd.concat([dataset_test, dataset_train], ignore_index=True))
 
     if (args.dataset_evaluation!=args.dataname): 
         # For future functionalities
@@ -306,23 +308,32 @@ def full_evaluation(args, term_evaluation=""):
         name_test_file = f"Proportion_reference_data_distribution_{args.dataname}_{(filename_training).split(".")[0]}_{attr_setname}_{args.filename_test.split(".csv")[0]+args.special_model}"
         WDCR_reference_file = f"WDCR_{args.dataname}_{args.dataname}"
 
-    proportion_test_file = os.path.join(folder_test_file, "Proportion_reference_data_" + args.dataname + "_" + (filename_training).split(".")[0] + "_" + attr_setname + "_" + args.filename_test.split(".csv")[0] + args.special_model)
+    proportion_test_file = os.path.join(folder_test_file, str(args.seed), (filename_training).split(".")[0] + "_" + attr_setname + "_" + args.filename_test.split(".csv")[0]+args.special_model)
 
     for i in range(1,4):    
         if (not os.path.isfile(f"{proportion_test_file}_{i}.npy")):
-            if(not os.path.isdir(os.path.dirname(os.path.join(folder_test_file,name_test_file)))):
-                os.makedirs(os.path.dirname(os.path.join(folder_test_file, name_test_file)))
+            
+            target_path = f"{proportion_test_file}_{i}.npy"
+            folder_path = os.path.dirname(os.path.abspath(target_path))
+            os.makedirs(folder_path, exist_ok=True)
+
             print("\nGenerate Proportion file for test data")
             
             compute_proportion_file_from_unique_array_and_df(dict_unique_values, dataset_test.astype(str), columns, proportion_test_file, i, ".", True)
         else:
             print(f"Shape ({i}):", np.load(f"{proportion_test_file}_{i}.npy").shape)
     
-    if (not os.path.isfile(os.path.join(folder_test_file,WDCR_reference_file + ".csv"))):
-        df_DCR_training_data = Distance_to_Closest_Records(dataset_train, dataset_train, dataset_test_WDCR, df_info.reset_index(),proportion_test_file)
-        df_DCR_training_data.to_csv(os.path.join(folder_test_file, WDCR_reference_file + ".csv"), sep=";", index=False)
+    WDCR_ref_file_path = os.path.join(os.path.dirname(proportion_test_file),WDCR_reference_file + ".csv")
 
-    ser_scores_generated = output_serie_eval(dict_unique_values,  os.path.join(folder_proportion_file_generated_data, basename),  os.path.join(folder_test_file, WDCR_reference_file + ".csv"), proportion_test_file, df_sample, dataset_test, dataset_test_WDCR, dataset_train, df_info, dir_path_evaluation_generated_data, True)
+    if (not os.path.isfile(WDCR_ref_file_path)):
+        df_DCR_training_data = Distance_to_Closest_Records(dataset_train, dataset_train, dataset_test_WDCR, df_info.reset_index(),proportion_test_file)
+        df_DCR_training_data.to_csv(WDCR_ref_file_path, sep=";", index=False)
+
+    ser_scores_generated = output_serie_eval(dict_unique_values,  os.path.join(folder_proportion_file_generated_data, basename),  WDCR_ref_file_path, proportion_test_file, df_sample, dataset_test, dataset_test_WDCR, dataset_train, df_info, dir_path_evaluation_generated_data, True)
     
     res_pandas = pd.DataFrame([ser_scores_generated], index=[f"{args.attributes_setname}_{args.size_data_str}{term_evaluation}"])    
-    res_pandas.transpose().to_csv(os.path.join(dir_path_evaluation_generated_data,"overview_score.csv"), sep=";", index_label="Metric")
+    overview_score_path = os.path.join(
+        dir_path_evaluation_generated_data,
+        f"overview_score_seed_{args.seed}.csv",
+    )
+    res_pandas.transpose().to_csv(overview_score_path, sep=";", index_label="Metric")

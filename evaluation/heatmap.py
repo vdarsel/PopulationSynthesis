@@ -6,7 +6,10 @@ import matplotlib.cm as cm
 def generate_color_map(x,y, bins=100, min_freq=1):
     hist = np.histogram2d(x,y,bins)[0].T[::-1]
     hist_flatten = hist.flatten()
-    norm = clr.SymLogNorm(10, vmin=np.min(hist_flatten[hist_flatten>0]), vmax=np.max(hist_flatten[hist_flatten>0]))
+    if np.sum(hist_flatten>0):
+        norm = clr.SymLogNorm(10, vmin=np.min(hist_flatten[hist_flatten>0]), vmax=np.max(hist_flatten[hist_flatten>0]))
+    else:
+        norm = clr.SymLogNorm(10, vmin=0, vmax=1)
     hist[hist<min_freq] = np.nan
     _,ax = plt.subplots()
     im = ax.imshow((hist), cmap=cm.jet, norm= norm)
@@ -17,7 +20,10 @@ def generate_color_map(x,y, bins=100, min_freq=1):
 def generate_color_map_filter(x,y, bins=100, filter_bins=100, min_freq=1):
     hist = np.histogram2d(x,y,bins)[0].T[:filter_bins,:filter_bins][::-1]
     hist_flatten = hist.flatten()
-    norm = clr.SymLogNorm(10, vmin=np.min(hist_flatten[hist_flatten>0]), vmax=np.max(hist_flatten[hist_flatten>0]))
+    if np.sum(hist_flatten>0):
+        norm = clr.SymLogNorm(10, vmin=np.min(hist_flatten[hist_flatten>0]), vmax=np.max(hist_flatten[hist_flatten>0]))
+    else:
+        norm = clr.SymLogNorm(10, vmin=0, vmax=1)
     hist[hist<min_freq] = np.nan
     _,ax = plt.subplots()
     im = ax.imshow((hist), cmap=cm.plasma, norm= norm)
@@ -29,7 +35,10 @@ def generate_color_map_filter(x,y, bins=100, filter_bins=100, min_freq=1):
 def generate_color_map_save(x,y, path, name, bins=100, min_freq=1):
     hist = np.histogram2d(x,y,bins)[0].T[::-1]
     hist_flatten = hist.flatten()
-    norm = clr.SymLogNorm(10, vmin=np.min(hist_flatten[hist_flatten>0]), vmax=np.max(hist_flatten[hist_flatten>0]))
+    if np.sum(hist_flatten>0):
+        norm = clr.SymLogNorm(10, vmin=np.min(hist_flatten[hist_flatten>0]), vmax=np.max(hist_flatten[hist_flatten>0]))
+    else:
+        norm = clr.SymLogNorm(10, vmin=0, vmax=1)
     hist[hist<min_freq] = np.nan
     _,ax = plt.subplots()
     ax.plot([0,1],[0,1], color="red", alpha=0.5)
@@ -43,7 +52,10 @@ def generate_color_map_save(x,y, path, name, bins=100, min_freq=1):
 def generate_color_map_filter_save(x,y, path, name, bins=100, filter_bins=100, min_freq=1):
     hist = np.histogram2d(x,y,bins)[0].T[:filter_bins,:filter_bins][::-1]
     hist_flatten = hist.flatten()
-    norm = clr.SymLogNorm(10, vmin=np.min(hist_flatten[hist_flatten>0]), vmax=np.max(hist_flatten[hist_flatten>0]))
+    if np.sum(hist_flatten>0):
+        norm = clr.SymLogNorm(10, vmin=np.min(hist_flatten[hist_flatten>0]), vmax=np.max(hist_flatten[hist_flatten>0]))
+    else:
+        norm = clr.SymLogNorm(10, vmin=0, vmax=1)
     hist[hist<min_freq] = np.nan
     _,ax = plt.subplots()
     ax.plot([0,1],[0,1], color="red", alpha=0.5)

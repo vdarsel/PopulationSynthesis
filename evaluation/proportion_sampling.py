@@ -76,8 +76,10 @@ def compute_proportion_file_from_unique_array_and_df(
     
     dir_path = folder
 
-    if not os.path.isdir(dir_path):
-        os.makedirs(dir_path)
+    full_path = os.path.join(dir_path, f"{name}_{n_attributes}.npy")
+
+    # Create all parent directories for the full path if they don't exist
+    os.makedirs(os.path.dirname(full_path), exist_ok=True)
     np.save(os.path.join(dir_path, f"{name}_{n_attributes}.npy"), freq_list)
 
     if save_combi:
@@ -86,6 +88,37 @@ def compute_proportion_file_from_unique_array_and_df(
 
         
     print("Generation of the proportions done")
+
+
+def compute_values_combis(
+    dict_unique_values,
+    columns,
+    n_attributes,):
+    '''dict_unique_values: dictionary with unique values for all columns
+    preprocessed_generated_data_df: data to compute the frequencies (dataframe)
+    name: name of the saving file
+    n_attributes: number of attributes for joint distribution
+    folder: folder to save frequencies
+    
+    Compute and save the proportions from the dictionaries
+    '''
+    combis = (combinations(np.arange(len(columns)),n_attributes))
+    values = []
+    combis_list = []
+    
+    pbar = tqdm(combis, total=comb(len(columns), n_attributes))
+    pbar.set_description("Computing combinaisons and values")
+        
+    for combination in pbar:
+        cols = columns[np.array(combination)]
+        freq_serie = pd.Series(0.0, index = pd.MultiIndex.from_product(
+            [dict_unique_values[col] for col in cols]
+        ))
+        
+        values.append([np.array(a) for a in (freq_serie.index)])
+        combis_list.append([np.array(combination) for _ in (freq_serie.index)])
+
+    return np.concatenate(values), np.concatenate(combis_list).astype(int)
 
 
 def recover_lists_from_dictionnary(columns, dicts_unique, concatenate_values, n_attributes):

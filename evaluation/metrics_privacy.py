@@ -1,8 +1,43 @@
 import numpy as np
 import pandas as pd
-from sklearn.neighbors import NearestNeighbors
+import numpy as np
 import matplotlib.pyplot as plt
+from tqdm import tqdm
 
+CAT_ATTRIBUTE_TYPE = ["binary","boolean","category"]
+NUM_ATTRIBUTE_TYPE = ["int","float"]
+def _min_euclidean_distances(
+    ref: np.ndarray,
+    query: np.ndarray,
+    query_batch_size: int = 1024,
+    ref_batch_size: int = 16384,
+) -> np.ndarray:
+    """Exact minimum Euclidean distance from each query row to ref rows in float32."""
+    ref32 = np.asarray(ref, dtype=np.float32)
+    query32 = np.asarray(query, dtype=np.float32)
+
+    ref_sq = np.einsum("ij,ij->i", ref32, ref32)
+    out_min_sq = np.full(len(query32), np.inf, dtype=np.float32)
+
+    for q_start in tqdm(range(0, len(query32), query_batch_size)):
+        q_end = min(q_start + query_batch_size, len(query32))
+        q_chunk = query32[q_start:q_end]
+        q_sq = np.einsum("ij,ij->i", q_chunk, q_chunk)[:, None]
+
+        row_min_sq = np.full(q_end - q_start, np.inf, dtype=np.float32)
+        for r_start in range(0, len(ref32), ref_batch_size):
+            r_end = min(r_start + ref_batch_size, len(ref32))
+            r_chunk = ref32[r_start:r_end]
+
+            # ||q - r||^2 = ||q||^2 + ||r||^2 - 2 * (q @ r.T)
+            dist_sq = q_sq + ref_sq[None, r_start:r_end] - 2.0 * (q_chunk @ r_chunk.T)
+            np.maximum(dist_sq, 0.0, out=dist_sq)
+            chunk_min = np.min(dist_sq, axis=1)
+            np.minimum(row_min_sq, chunk_min, out=row_min_sq)
+
+        out_min_sq[q_start:q_end] = row_min_sq
+
+    return np.sqrt(out_min_sq)
 def generate_histogram_DCR(df, path):
     """Generate and save a histogram of DCR values."""
     plt.figure(figsize=[7,7])
@@ -104,8 +139,8 @@ def Distance_to_Closest_Records(generated_data: pd.DataFrame, training_data: pd.
     proportion_test, combi_test, value_test = load_proportion_data(proportion_test_file)
 
     # Identify categorical and numerical columns
-    col_cat = df_info[df_info["Type"].isin(["binary", "cat", "bool"])]["Variable_name"]
-    col_num = df_info[df_info["Type"].isin(["cont", "int"])]["Variable_name"]
+    col_cat = df_info[df_info["Type"].isin(CAT_ATTRIBUTE_TYPE)]["Variable_name"]
+    col_num = df_info[df_info["Type"].isin(NUM_ATTRIBUTE_TYPE)]["Variable_name"]
     
     # Transform numerical data
     repartition_function_num, values_num = preprocess_numerical_data(value_test, combi_test, proportion_test, col_num)
@@ -123,16 +158,9 @@ def Distance_to_Closest_Records(generated_data: pd.DataFrame, training_data: pd.
                                                                                      repartition_function_num, values_num,
                                                                                      col_num, col_cat, test_data_original, "linear")
 
-    # Nearest Neighbors calculation
-    nn = NearestNeighbors(n_neighbors=1, algorithm="auto")
+    dcr_train = _min_euclidean_distances(training_data_transformed, generated_data_transformed)
     
-    # Fit model for training data and compute distances for generated data
-    nn.fit(training_data_transformed)
-    dcr_train, _ = nn.kneighbors(generated_data_transformed)
-    
-    # Fit model for test data and compute distances for generated data
-    nn.fit(test_data_transformed)
-    dcr_test, _ = nn.kneighbors(generated_data_transformed)
+    dcr_test = _min_euclidean_distances(test_data_transformed, generated_data_transformed)
 
     # Store results in a DataFrame
     res = pd.DataFrame({
@@ -141,5 +169,3 @@ def Distance_to_Closest_Records(generated_data: pd.DataFrame, training_data: pd.
     }, index=generated_data.index)
     print("Computation of Distance to Closest Records over")
     return res
-
-
