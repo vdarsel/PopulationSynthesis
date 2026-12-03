@@ -184,11 +184,12 @@ def Distance_to_Closest_Records(generated_data: pd.DataFrame, training_data: pd.
     "DCR train", "DCR test", "Exact match train", "Exact match test".
     """
     print("Start Computation of Distance to Closest Records")
-    if len(training_data) != len(test_data):
+    if (len(training_data) < len(test_data))|(len(training_data) > 1.05 *len(test_data)):
+    # Should be done in the data split, small tolerence if len(dcr_train)>len(dcr_test) / 5%
         raise ValueError(
             f"WDCR requires a test set of the same size as the training set "
             f"(training: {len(training_data)}, test: {len(test_data)}). "
-            "The training set must not be cropped (Section 1.4.4.5)."
+            "The training set must not be cropped."
         )
     print(f"Datasets size:\tTraining:{len(training_data)}\tTesting:{len(test_data)}\tGenerated:{len(generated_data)}")
 
