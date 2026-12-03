@@ -222,7 +222,7 @@ def extraction_testing_set_equal_size_training(testing_set_idx, testing_set_equa
     
     print(len(testing_set_equal_size_training_idx), size_training_set, len(testing_set_idx))
     if len(testing_set_equal_size_training_idx)<(size_training_set):
-        idx_to_add = np.random.choice(testing_set_idx,size_training_set-len(testing_set_equal_size_training_idx), replace=False)
+        idx_to_add = np.random.choice(np.setdiff1d(testing_set_idx, testing_set_equal_size_training_idx), size_training_set-len(testing_set_equal_size_training_idx), replace=False)
         testing_set_equal_size_training_idx = np.concat([testing_set_equal_size_training_idx, idx_to_add])
     elif (len(testing_set_equal_size_training_idx)>(size_training_set)):
         testing_set_equal_size_training_idx = np.random.choice(testing_set_equal_size_training_idx,size_training_set, replace=False)

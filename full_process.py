@@ -16,6 +16,11 @@ def set_seed(seed):
     np.random.seed(seed)
     torch.manual_seed(seed)
     torch.cuda.manual_seed_all(seed)  # harmless if no GPU
+    # Deterministic GPU kernels (bit-identical reruns on the same hardware / software stack)
+    torch.backends.cudnn.deterministic = True
+    torch.backends.cudnn.benchmark = False
+    # warn_only: operations without a deterministic implementation emit a warning instead of failing
+    torch.use_deterministic_algorithms(True, warn_only=True)
 
 def already_evaluated(config, term):
     dir_path_evaluation_generated_data = get_folder_evaluation(config, term)

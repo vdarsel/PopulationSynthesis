@@ -192,24 +192,24 @@ def output_serie_eval(dict_unique_values, basename_file_save,
         df_scores_mean.to_csv( os.path.join(dir_path_save_results, "scores_mean.csv"), sep=";")
         df_scores_median.to_csv( os.path.join(dir_path_save_results, "scores_median.csv"), sep=";")
 
-    Ser_review["\overline{SRMSE}_1"] = f"{df_scores_mean["SRMSE"]["Marginal"] :.3g}"
-    Ser_review["\overline{SRMSE}_2"] = f"{df_scores_mean["SRMSE"]["Bivariate"] :.3g}"
-    Ser_review["\overline{SRMSE}_3"] = f"{df_scores_mean["SRMSE"]["Trivariate"] :.3g}"
-    Ser_review["\overline{Hellinger}_1"] = f"{df_scores_mean["Hellinger"]["Marginal"] :.3g}"
-    Ser_review["\overline{Hellinger}_2"] = f"{df_scores_mean["Hellinger"]["Bivariate"] :.3g}"
-    Ser_review["\overline{Hellinger}_3"] = f"{df_scores_mean["Hellinger"]["Trivariate"] :.3g}"
-    Ser_review["SRMSE_1"] = f"{df_scores_agg["SRMSE"]["Marginal"] :.3g}"
-    Ser_review["SRMSE_2"] = f"{df_scores_agg["SRMSE"]["Bivariate"] :.3g}"
-    Ser_review["SRMSE_3"] = f"{df_scores_agg["SRMSE"]["Trivariate"] :.3g}"
-    Ser_review["Hellinger_1"] = f"{df_scores_agg["Hellinger"]["Marginal"] :.3g}"
-    Ser_review["Hellinger_2"] = f"{df_scores_agg["Hellinger"]["Bivariate"] :.3g}"
-    Ser_review["Hellinger_3"] = f"{df_scores_agg["Hellinger"]["Trivariate"] :.3g}"
-    Ser_review["Pearson_1"] = f"{df_scores_agg["Pearson"]["Marginal"] :.3g}"
-    Ser_review["Pearson_2"] = f"{df_scores_agg["Pearson"]["Bivariate"] :.3g}"
-    Ser_review["Pearson_3"] = f"{df_scores_agg["Pearson"]["Trivariate"] :.3g}"
-    Ser_review["R2_1"] = f"{df_scores_agg["R2"]["Marginal"] :.3g}"
-    Ser_review["R2_2"] = f"{df_scores_agg["R2"]["Bivariate"] :.3g}"
-    Ser_review["R2_3"] = f"{df_scores_agg["R2"]["Trivariate"] :.3g}"
+    Ser_review["\overline{SRMSE}_1"] = float(df_scores_mean["SRMSE"]["Marginal"])
+    Ser_review["\overline{SRMSE}_2"] = float(df_scores_mean["SRMSE"]["Bivariate"])
+    Ser_review["\overline{SRMSE}_3"] = float(df_scores_mean["SRMSE"]["Trivariate"])
+    Ser_review["\overline{Hellinger}_1"] = float(df_scores_mean["Hellinger"]["Marginal"])
+    Ser_review["\overline{Hellinger}_2"] = float(df_scores_mean["Hellinger"]["Bivariate"])
+    Ser_review["\overline{Hellinger}_3"] = float(df_scores_mean["Hellinger"]["Trivariate"])
+    Ser_review["SRMSE_1"] = float(df_scores_agg["SRMSE"]["Marginal"])
+    Ser_review["SRMSE_2"] = float(df_scores_agg["SRMSE"]["Bivariate"])
+    Ser_review["SRMSE_3"] = float(df_scores_agg["SRMSE"]["Trivariate"])
+    Ser_review["Hellinger_1"] = float(df_scores_agg["Hellinger"]["Marginal"])
+    Ser_review["Hellinger_2"] = float(df_scores_agg["Hellinger"]["Bivariate"])
+    Ser_review["Hellinger_3"] = float(df_scores_agg["Hellinger"]["Trivariate"])
+    Ser_review["Pearson_1"] = float(df_scores_agg["Pearson"]["Marginal"])
+    Ser_review["Pearson_2"] = float(df_scores_agg["Pearson"]["Bivariate"])
+    Ser_review["Pearson_3"] = float(df_scores_agg["Pearson"]["Trivariate"])
+    Ser_review["R2_1"] = float(df_scores_agg["R2"]["Marginal"])
+    Ser_review["R2_2"] = float(df_scores_agg["R2"]["Bivariate"])
+    Ser_review["R2_3"] = float(df_scores_agg["R2"]["Trivariate"])
     Ser_review["SSCIOD"] = f'{rate_geo:.4%}'
     Ser_review["SSCIOD (without geo)"] = f'{rate_non_geo:.4%}'
     Ser_review["Rate of copies (training)"] = f'{np.abs(get_proportion_from_original_data_df(dataset_reference_training,dataset_test_df,columns)-get_proportion_from_original_data_df(dataset_reference_training,df_for_evaluation,columns)):.2%}'
@@ -302,15 +302,21 @@ def full_evaluation(args, term_evaluation=""):
 
     dict_unique_values = get_dict_unique_values(args, pd.concat([dataset_test, dataset_train], ignore_index=True))
 
+    WDCR_reference_suffix = "_".join([
+        args.data_folder_size,                                         # datasets_Individual_0_03 / datasets_Individual_1
+        os.path.splitext(filename_training)[0].replace("/", "_"),      # training file
+        os.path.splitext(args.filename_test_WDCR)[0].replace("/", "_") + args.special_model,  # equal-size WDCR test file
+    ])
+    
     if (args.dataset_evaluation!=args.dataname): 
         # For future functionalities
         folder_test_file =  os.path.join("results","Proportion_save",attr_setname,args.dataset_evaluation,args.dataname)
         name_test_file = f"Proportion_test_data_distribution_{args.dataset_evaluation}_reference_data_{args.dataname}_{(filename_training).split(".")[0]}_{attr_setname}_{args.filename_test.split(".csv")[0]+args.special_model}"
-        WDCR_reference_file = f"WDCR_{args.dataset_evaluation}_{args.dataname}_{(filename_training).split('.')[0]}"
+        WDCR_reference_file = f"WDCR_{args.dataset_evaluation}_{args.dataname}_{WDCR_reference_suffix}"
     else:
         folder_test_file = os.path.join("results","Proportion_save",attr_setname,args.dataname,args.dataname)
         name_test_file = f"Proportion_reference_data_distribution_{args.dataname}_{(filename_training).split(".")[0]}_{attr_setname}_{args.filename_test.split(".csv")[0]+args.special_model}"
-        WDCR_reference_file = f"WDCR_{args.dataname}_{args.dataname}_{(filename_training).split('.')[0]}"
+        WDCR_reference_file = f"WDCR_{args.dataname}_{args.dataname}_{WDCR_reference_suffix}"
 
     proportion_test_file = os.path.join(folder_test_file, str(args.seed), (filename_training).split(".")[0] + "_" + attr_setname + "_" + args.filename_test.split(".csv")[0]+args.special_model)
 

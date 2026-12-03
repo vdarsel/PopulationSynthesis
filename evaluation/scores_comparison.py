@@ -93,7 +93,16 @@ def scores_comparison(config, models: list[Model_for_Population_Synthesis]):
         })
 
     scores = pd.DataFrame(rows).set_index("Model")
-    print(scores)
+
+    # Display only: 3 significant figures (SSCIOD as a percentage). The overview score files
+    # and the returned DataFrame keep full precision (used for hyperparameter selection).
+    scores_display = scores.copy()
+    for metric in METRICS:
+        if metric == "SSCIOD":
+            scores_display[metric] = scores[metric].map(lambda v: f"{100 * v:.3g}%")
+        else:
+            scores_display[metric] = scores[metric].map(lambda v: f"{v:.3g}")
+    print(scores_display)
 
     output_path = os.path.join(
         "results",
@@ -103,7 +112,7 @@ def scores_comparison(config, models: list[Model_for_Population_Synthesis]):
         f"quick_comparison_seed_{config.seed}.csv",
     )
     os.makedirs(os.path.dirname(output_path), exist_ok=True)
-    scores.to_csv(output_path, sep=";")
+    scores_display.to_csv(output_path, sep=";")
     return scores
 
 
