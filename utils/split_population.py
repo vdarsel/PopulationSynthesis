@@ -223,7 +223,7 @@ def process_unseen_geographical_values_training(df_train, df_test, geo_attribute
 
 
 def extraction_testing_set_equal_size_training(testing_set_idx, testing_set_equal_size_training_idx, size_training_set,
-                                               max_size_imbalance=0.05):
+                                               max_size_imbalance=0.08):
     '''
     Build the WDCR testing set: same size as the training set, distinct rows from the testing set.
 

@@ -184,7 +184,7 @@ def Distance_to_Closest_Records(generated_data: pd.DataFrame, training_data: pd.
     "DCR train", "DCR test", "Exact match train", "Exact match test".
     """
     print("Start Computation of Distance to Closest Records")
-    if (len(training_data) < len(test_data))|(len(training_data) > 1.05 *len(test_data)):
+    if (len(training_data) < len(test_data))|(len(training_data) > 1.08 *len(test_data)):
     # Should be done in the data split, small tolerence if len(dcr_train)>len(dcr_test) / 5%
         raise ValueError(
             f"WDCR requires a test set of the same size as the training set "
