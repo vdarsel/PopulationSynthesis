@@ -81,6 +81,7 @@ if __name__ == '__main__':
 
     from utils.utils_dir import get_data_dir
     from utils.split_population import generate_training_data_split
+    from utils.utils_check import get_status, is_trained, EVALUATED, SAMPLED
 
     assert size_validation>=0.5
     
@@ -209,18 +210,23 @@ if __name__ == '__main__':
 
     for model in models_validation:
         print(f"\n\n***Current Model: {model.termination_saving()}**\n\n")
-        if (already_evaluated(config, model.termination_saving())&(not args.force_evaluation)):
-            print("Already evaluated")
-        else:
+        status = get_status(config, model.termination_saving())
+        if (status == EVALUATED)&(not args.force_evaluation)&(not args.force_training):
+            print("Already evaluated\n")
+            continue
+        
+        if (status == EVALUATED):
+            status = SAMPLED
+        
+        if ((status != SAMPLED))|(args.force_training):
             set_seed(seed)
             model.train_if_needed(config)
             if (not args.no_sampling):
                 set_seed(seed)
                 model.sample(config)
-            if (not args.no_evaluation):
-                set_seed(seed)
-                full_evaluation(config, model.termination_saving())
-
+        if (not args.no_evaluation):
+            set_seed(seed)
+            full_evaluation(config, model.termination_saving())
 
             
 
@@ -323,17 +329,23 @@ if __name__ == '__main__':
 
     for model in models:
         print(f"\n\n***Current Model: {model.termination_saving()}**\n\n")
-        if (already_evaluated(config, model.termination_saving())&(not args.force_evaluation)):
-            print("Already evaluated")
-        else:
+        status = get_status(config, model.termination_saving())
+        if (status == EVALUATED)&(not args.force_evaluation)&(not args.force_training):
+            print("Already evaluated\n")
+            continue
+        
+        if (status == EVALUATED):
+            status = SAMPLED
+        
+        if ((status != SAMPLED))|(args.force_training):
             set_seed(seed)
             model.train_if_needed(config)
             if (not args.no_sampling):
                 set_seed(seed)
                 model.sample(config)
-            if (not args.no_evaluation):
-                set_seed(seed)
-                full_evaluation(config, model.termination_saving())
+        if (not args.no_evaluation):
+            set_seed(seed)
+            full_evaluation(config, model.termination_saving())
 
     
             
