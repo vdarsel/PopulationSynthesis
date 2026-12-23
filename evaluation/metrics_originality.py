@@ -45,9 +45,32 @@ def get_SSCIOD(df_generated, df_info, prop_observed, prop_gen, columns, combs, v
     (float, float)
         SSCIOD without geographical attributes, SSCIOD with all attributes.
     """
+    columns = np.asarray(columns)
+    df, is_geo, is_num = prepare_generated_for_SSCIOD(df_generated, df_info, columns,
+                                                      dict_unique_values, out_of_support)
+
+    # 1. Values never observed in the data (every pair containing them is unobserved)
+    out_support = get_out_of_support_mask(df, columns, is_num, dict_unique_values)
+
+    # 2. Pairs of observed values that never appear together in training ∪ testing
+    flagged_pair = {False: np.zeros(len(df), bool), True: np.zeros(len(df), bool)}  # key: pair has geo
+    for pair, matched in iter_unobserved_pair_matches(df, columns, prop_observed, prop_gen, combs, values):
+        flagged_pair[bool(is_geo[pair].any())][matched["__row__"].to_numpy()] = True
+
+    sz_non_geo = out_support[:, ~is_geo].any(1) | flagged_pair[False]
+    sz_all = sz_non_geo | out_support[:, is_geo].any(1) | flagged_pair[True]
+    return float(sz_non_geo.mean()), float(sz_all.mean())
+
+
+def prepare_generated_for_SSCIOD(df_generated, df_info, columns, dict_unique_values,
+                                 out_of_support="structural_zero"):
+    """
+    Select the attributes of the generated population and apply the out-of-support policy
+    (see get_SSCIOD). Returns the prepared DataFrame (index 0..n-1) and, for every attribute
+    of `columns`, whether it is geographical and whether it is numerical.
+    """
     if out_of_support not in OUT_OF_SUPPORT_POLICIES:
         raise ValueError(f"out_of_support must be one of {OUT_OF_SUPPORT_POLICIES}")
-
     columns = np.asarray(columns)
     df = df_generated[list(columns)].reset_index(drop=True)
     if out_of_support == "map_to_observed":
@@ -56,8 +79,11 @@ def get_SSCIOD(df_generated, df_info, prop_observed, prop_gen, columns, combs, v
     info = df_info.set_index("Variable_name").loc[columns]
     is_geo = info["Geographical_attribute"].to_numpy(bool)
     is_num = info["Type"].isin(NUM_ATTRIBUTE_TYPE).to_numpy()
+    return df, is_geo, is_num
 
-    # 1. Values never observed in the data (every pair containing them is unobserved)
+
+def get_out_of_support_mask(df, columns, is_num, dict_unique_values):
+    """(n, p) boolean array: True where the generated value was never observed in the data."""
     out_support = np.zeros((len(df), len(columns)), dtype=bool)
     for j, col in enumerate(columns):
         if is_num[j]:
@@ -65,11 +91,19 @@ def get_SSCIOD(df_generated, df_info, prop_observed, prop_gen, columns, combs, v
             out_support[:, j] = ~np.isin(pd.to_numeric(df[col], errors="coerce").to_numpy(float), observed)
         else:
             out_support[:, j] = ~df[col].astype(str).isin(dict_unique_values[col]).to_numpy()
+    return out_support
 
-    # 2. Pairs of observed values that never appear together in training ∪ testing
+
+def iter_unobserved_pair_matches(df, columns, prop_observed, prop_gen, combs, values):
+    """
+    For every pair of attributes having at least one pair of modalities generated but never
+    observed (prop_observed == 0 & prop_gen != 0), yield (pair, matched) where `pair` holds the
+    attribute indices and `matched` is a DataFrame with the two attribute values and "__row__",
+    the index of every generated individual having one of these unobserved pairs of modalities.
+    """
+    columns = np.asarray(columns)
     df_str = df.astype(str)
     df_str["__row__"] = np.arange(len(df))
-    flagged_pair = {False: np.zeros(len(df), bool), True: np.zeros(len(df), bool)}  # key: pair has geo
 
     mask = (prop_observed == 0) & (prop_gen != 0)
     prob_combs = combs[mask].astype(int)
@@ -77,12 +111,8 @@ def get_SSCIOD(df_generated, df_info, prop_observed, prop_gen, columns, combs, v
     for pair in tqdm(np.unique(prob_combs, axis=0), desc="SSCIOD pairs"):
         cols = list(columns[pair])
         bad = pd.DataFrame(prob_values[(prob_combs == pair).all(1)], columns=cols).drop_duplicates()
-        rows = df_str[cols + ["__row__"]].merge(bad, on=cols, how="inner")["__row__"].to_numpy()
-        flagged_pair[bool(is_geo[pair].any())][rows] = True
-
-    sz_non_geo = out_support[:, ~is_geo].any(1) | flagged_pair[False]
-    sz_all = sz_non_geo | out_support[:, is_geo].any(1) | flagged_pair[True]
-    return float(sz_non_geo.mean()), float(sz_all.mean())
+        matched = df_str[cols + ["__row__"]].merge(bad, on=cols, how="inner")
+        yield pair, matched
 
 
 def get_rate_of_impossible_combinations(df_generated, df_info, prop_ori, prop_gen, columns, combs, values):

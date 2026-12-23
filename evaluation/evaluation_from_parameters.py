@@ -233,39 +233,82 @@ def output_serie_eval(dict_unique_values, basename_file_save,
     return Ser_review
 
 
+def load_data(filename, df_info):
+    data = pd.read_csv(filename, sep=";", low_memory=False,usecols=df_info["Variable_name"])
+    for idx in df_info[df_info["Type"].isin(CAT_ATTRIBUTE_TYPE)]["Variable_name"]:
+        data[idx] = data[idx].astype(str)
+    for idx in df_info[df_info["Type"].isin(["int"])]["Variable_name"]:
+        data[idx] = data[idx].astype(int)
+    for idx in df_info[df_info["Type"].isin(["float"])]["Variable_name"]:
+        data[idx] = data[idx].astype(float)
+    return data
+
+
+def load_reference_datasets(args, df_info):
+    """Load training, testing and WDCR testing data, with rare categories merged as in the evaluation."""
+    if not ("special_model" in args.__dict__.keys()):
+        args.special_model= ""
+    datapath_training = get_data_dir(args)
+    datapath_testing = get_testing_data_dir(args)
+
+    file_test = os.path.join(datapath_testing, args.filename_test.split(".csv")[0] + args.special_model+".csv")
+    file_test_WDCR = os.path.join(datapath_testing, args.filename_test_WDCR.split(".csv")[0] + args.special_model+".csv")
+    file_train = os.path.join(datapath_training, args.filename_training)
+
+    name_cat = df_info["Variable_name"][(df_info["Type"].isin(CAT_ATTRIBUTE_TYPE))].to_list()
+
+    dataset_train = load_data(file_train, df_info)
+    dataset_test = load_data(file_test, df_info)
+    dataset_test_WDCR = load_data(file_test_WDCR, df_info)
+
+    min_size_category = args.transform.cat_min_count
+    dataset_train,list_df  = preprocessing_cat_data_dataframe_sampling(dataset_train, min_size_category, name_cat, [dataset_test, dataset_test_WDCR])
+    dataset_test = list_df[0]
+    dataset_test_WDCR = list_df[1]
+    return dataset_train, dataset_test, dataset_test_WDCR
+
+
+def get_reference_proportion_files(args):
+    """Basenames (without the _{i}.npy suffix) of the proportion files of the testing and training data."""
+    if not ("special_model" in args.__dict__.keys()):
+        args.special_model= ""
+    attr_setname = args.attributes_setname
+    filename_training = args.filename_training
+    if (args.dataset_evaluation!=args.dataname):
+        # For future functionalities
+        folder_test_file =  os.path.join("results","Proportion_save",attr_setname,args.dataset_evaluation,args.dataname)
+    else:
+        folder_test_file = os.path.join("results","Proportion_save",attr_setname,args.dataname,args.dataname)
+
+    proportion_test_file = os.path.join(folder_test_file, str(args.seed), (filename_training).split(".")[0] + "_" + attr_setname + "_" + args.filename_test.split(".csv")[0]+args.special_model)
+    proportion_train_file = os.path.join(folder_test_file, str(args.seed), (filename_training).split(".")[0] + "_" + attr_setname + "_training_pairs" + args.special_model)
+    return proportion_test_file, proportion_train_file
+
+
 def full_evaluation(args, term_evaluation=""):
-    
+
     ##################
     ### Parameters ###
     ##################
-        
+
     if not ("special_model" in args.__dict__.keys()):
         args.special_model= ""
-        
+
     dir_path_evaluation_generated_data = get_folder_evaluation(args, term_evaluation)
-    
-    datapath_training = get_data_dir(args)
-    datapath_testing = get_testing_data_dir(args)
-    
-    attr_setname = args.attributes_setname
-    
+
     filename_training = args.filename_training
-    
+
     if not os.path.isdir(dir_path_evaluation_generated_data):
         os.makedirs(dir_path_evaluation_generated_data)
-            
+
 
     filename = get_file_path_sampling(args, term_evaluation)
     basename = get_filename_sampling(args)
-    
+
     folder_proportion_file_generated_data =  os.path.join(dir_path_evaluation_generated_data,"Proportion_save")
     if not os.path.isdir(folder_proportion_file_generated_data):
         os.makedirs(folder_proportion_file_generated_data)
-    
-    file_test = os.path.join(datapath_testing, args.filename_test.split(".csv")[0] + args.special_model+".csv")
-    file_test_WDCR = os.path.join(datapath_testing, args.filename_test_WDCR.split(".csv")[0] + args.special_model+".csv")
-    file_train = os.path.join(datapath_training, filename_training)
-    
+
     #################
     ### Load data ###
     #################
@@ -273,30 +316,9 @@ def full_evaluation(args, term_evaluation=""):
     df_info = get_info_file(args)
 
     columns = df_info["Variable_name"].to_numpy()
-    name_cat = df_info["Variable_name"][(df_info["Type"].isin(CAT_ATTRIBUTE_TYPE))].to_list()
 
-    def load_data(filename, df_info):
-        data = pd.read_csv(filename, sep=";", low_memory=False,usecols=df_info["Variable_name"])
-        for idx in df_info[df_info["Type"].isin(CAT_ATTRIBUTE_TYPE)]["Variable_name"]:
-            data[idx] = data[idx].astype(str)
-        for idx in df_info[df_info["Type"].isin(["int"])]["Variable_name"]:
-            data[idx] = data[idx].astype(int)
-        for idx in df_info[df_info["Type"].isin(["float"])]["Variable_name"]:
-            data[idx] = data[idx].astype(float)
-        return data  
+    dataset_train, dataset_test, dataset_test_WDCR = load_reference_datasets(args, df_info)
 
-
-    dataset_train = load_data(file_train, df_info)
-
-    dataset_test = load_data(file_test, df_info)
-    dataset_test_WDCR = load_data(file_test_WDCR, df_info)
-
-    min_size_category = args.transform.cat_min_count
-    dataset_train,list_df  = preprocessing_cat_data_dataframe_sampling(dataset_train, min_size_category, name_cat, [dataset_test, dataset_test_WDCR])
-    dataset_test = list_df[0]  
-    dataset_test_WDCR = list_df[1]  
-    
-    
     df_sample = load_data(filename, df_info)
 
 
@@ -307,18 +329,13 @@ def full_evaluation(args, term_evaluation=""):
         os.path.splitext(filename_training)[0].replace("/", "_"),      # training file
         os.path.splitext(args.filename_test_WDCR)[0].replace("/", "_") + args.special_model,  # equal-size WDCR test file
     ])
-    
-    if (args.dataset_evaluation!=args.dataname): 
-        # For future functionalities
-        folder_test_file =  os.path.join("results","Proportion_save",attr_setname,args.dataset_evaluation,args.dataname)
-        name_test_file = f"Proportion_test_data_distribution_{args.dataset_evaluation}_reference_data_{args.dataname}_{(filename_training).split(".")[0]}_{attr_setname}_{args.filename_test.split(".csv")[0]+args.special_model}"
+
+    if (args.dataset_evaluation!=args.dataname):
         WDCR_reference_file = f"WDCR_{args.dataset_evaluation}_{args.dataname}_{WDCR_reference_suffix}"
     else:
-        folder_test_file = os.path.join("results","Proportion_save",attr_setname,args.dataname,args.dataname)
-        name_test_file = f"Proportion_reference_data_distribution_{args.dataname}_{(filename_training).split(".")[0]}_{attr_setname}_{args.filename_test.split(".csv")[0]+args.special_model}"
         WDCR_reference_file = f"WDCR_{args.dataname}_{args.dataname}_{WDCR_reference_suffix}"
 
-    proportion_test_file = os.path.join(folder_test_file, str(args.seed), (filename_training).split(".")[0] + "_" + attr_setname + "_" + args.filename_test.split(".csv")[0]+args.special_model)
+    proportion_test_file, proportion_train_file = get_reference_proportion_files(args)
 
     for i in range(1,4):    
         if (not os.path.isfile(f"{proportion_test_file}_{i}.npy")):
@@ -334,7 +351,6 @@ def full_evaluation(args, term_evaluation=""):
             print(f"Shape ({i}):", np.load(f"{proportion_test_file}_{i}.npy").shape)
 
     # Pair frequencies of the training data, for SSCIOD (observed pairs = training ∪ testing)
-    proportion_train_file = os.path.join(folder_test_file, str(args.seed), (filename_training).split(".")[0] + "_" + attr_setname + "_training_pairs" + args.special_model)
     if (not os.path.isfile(f"{proportion_train_file}_2.npy")):
         os.makedirs(os.path.dirname(os.path.abspath(f"{proportion_train_file}_2.npy")), exist_ok=True)
         print("\nGenerate Proportion file (pairs) for training data")
