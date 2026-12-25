@@ -56,12 +56,21 @@ def _model_family(model: Model_for_Population_Synthesis|Refitting_for_Population
             "IPF_Refitting": "IPF",
         }
         return _model_family(model.first_model)+" + "+ mapping_Refitting.get(class_name, class_name)
+    # The R_AD/R_BD weights are not in get_hyperparameters() (only the tuned dim is), so they go in the name
+    mapping_regularised = {
+        "WGAN_R_AD_R_BD": "WGAN",
+        "WGAN_embedding_R_AD_R_BD": "WGAN (embedding)",
+    }
+    if class_name in mapping_regularised:
+        return f"{mapping_regularised[class_name]} + R_AD({model.gamma_ad}) + R_BD({model.gamma_bd})"
     mapping = {
         "Diffusion_model": "Diffusion",
         "beta_VAE": "Beta VAE",
         "beta_VAE_embedding": "Beta VAE (embedding)",
+        "TVAE": "TVAE",
         "WGAN": "WGAN",
         "WGAN_embedding": "WGAN (embedding)",
+        "CTGAN": "CTGAN",
         "Bayesian_Network_hill": "BN Hill",
         "Bayesian_Network_tree": "BN Tree",
         "MCMC_frequentist": "MCMC Frequentist",

@@ -39,8 +39,6 @@ def sample(net, num_samples, dim, num_steps = 50, device = 'cuda:0'):
             x_next = sample_step(net, num_steps, i, t_cur, t_next, x_next)
             save_val[i] = x_next[0].cpu().numpy()
     
-    np.save(f'save_all_value', save_val)
-
     return x_next
 
 def sample_step(net, num_steps, i, t_cur, t_next, x_next):

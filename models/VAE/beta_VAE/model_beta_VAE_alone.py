@@ -80,12 +80,12 @@ class Beta_VAE(nn.Module):
 
     def loss(self, recon_x_cat, recon_x_cont, x_cat, x_cont, n_cat, mu, logvar):
         eps = 1e-15
-        mse_loss = F.mse_loss(recon_x_cont, x_cont, reduction='mean')
+        mse_loss = 0.5 * F.mse_loss(recon_x_cont, x_cont, reduction='sum') / x_cont.shape[0]
         if ((x_cont).shape[1]==0):
             mse_loss=0
         ce_loss = (-torch.log(recon_x_cat+eps)*x_cat).sum(-1).mean()
 
-        kl_diverge = -0.5*(1 + logvar - mu.pow(2) - logvar.exp()).mean()
+        kl_diverge = -0.5*(1 + logvar - mu.pow(2) - logvar.exp()).sum(-1).mean()
 
         return (mse_loss + ce_loss + self.beta * kl_diverge)  # divide total loss by batch size
      

@@ -1,4 +1,4 @@
-from models.GAN.WGAN.model_WGAN_alone import Generator_Tabular
+from models.GAN.WGAN_GP.model_WGAN_alone import Generator_Tabular
 import os
 
 import torch
@@ -37,6 +37,7 @@ def sample_WGAN_alone(args, term, k = 256):
     T_dict['normalization'] = args.transform.num_normalization
     T_dict['num_nan_policy'] = args.transform.num_nan_policy
     T_dict['cat_nan_policy'] =  args.transform.cat_nan_policy
+    T_dict['cat_min_frequency'] = args.transform.cat_min_frequency
     T_dict['cat_min_count'] = args.transform.cat_min_count
     T_dict['cat_encoding'] = args.transform.cat_encoding
         
@@ -94,7 +95,7 @@ def sample_WGAN_alone(args, term, k = 256):
             x_hat_cat, x_hat_num = model.sample(n_samples, device)
             syn_cat_temp = []
             for pred in x_hat_cat:
-                syn_cat_temp.append(pred.argmax(dim = -1))
+                syn_cat_temp.append(torch.multinomial(pred, 1).squeeze(1))
             syn_num_temp = x_hat_num.cpu().detach().numpy()
             syn_cat_temp = torch.stack(syn_cat_temp).t().cpu().numpy()
 
@@ -112,7 +113,7 @@ def sample_WGAN_alone(args, term, k = 256):
         
     for i,id_num in enumerate(idx_num):
         if(info["Type"][id_num]=="int"):
-            final_data[:,id_num] = syn_num[:,i].astype(int)
+            final_data[:,id_num] = np.round(syn_num[:,i].astype(float)).astype(int)
         else:
             final_data[:,id_num] = syn_num[:,i]
     

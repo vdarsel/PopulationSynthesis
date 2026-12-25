@@ -1,4 +1,4 @@
-from models.GAN.WGAN_embeded_data.model_WGAN_embedded import Generator
+from models.GAN.WGAN_GP_embeded_data.model_WGAN_embedded import Generator
 from utils.utils_train import get_input_embedded_training_data
 import torch
 from tqdm import tqdm

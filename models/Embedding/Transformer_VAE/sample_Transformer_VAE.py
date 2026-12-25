@@ -95,6 +95,7 @@ def decode_Transformer_VAE(args, term):
 
     decoder.load_state_dict(import_torch_model(args, "decoder_Transformer_VAE", term_val, device))
     decoder = decoder.to(device)
+    decoder.eval()
 
     data = data_column.reshape(n_sample, -1, D_TOKEN)
 
@@ -107,19 +108,20 @@ def decode_Transformer_VAE(args, term):
     ### Decode data ###
     ###################
 
-    for i in range(0,n_sample,batch_size):
-        norm_output = decoder(torch.tensor(data[i:i+batch_size]).to(device))
-        x_hat_num, x_hat_cat = norm_output
+    with torch.no_grad():
+        for i in range(0,n_sample,batch_size):
+            norm_output = decoder(torch.tensor(data[i:i+batch_size]).to(device))
+            x_hat_num, x_hat_cat = norm_output
 
-        syn_cat_temp = []
-        for pred in x_hat_cat:
-            syn_cat_temp.append(pred.argmax(dim = -1))
+            syn_cat_temp = []
+            for pred in x_hat_cat:
+                syn_cat_temp.append(pred.argmax(dim = -1))
 
-        syn_num_temp = x_hat_num.cpu().detach().numpy()
-        syn_cat_temp = torch.stack(syn_cat_temp).t().cpu().numpy()
+            syn_num_temp = x_hat_num.cpu().detach().numpy()
+            syn_cat_temp = torch.stack(syn_cat_temp).t().cpu().numpy()
 
-        syn_cat[i:i+batch_size] = syn_cat_temp.copy()
-        syn_num[i:i+batch_size] = syn_num_temp.copy()
+            syn_cat[i:i+batch_size] = syn_cat_temp.copy()
+            syn_num[i:i+batch_size] = syn_num_temp.copy()
 
     syn_num = num_inverse(syn_num)
     syn_cat = cat_inverse(syn_cat)
@@ -134,7 +136,7 @@ def decode_Transformer_VAE(args, term):
         final_data[:,id_cat] = syn_cat[:,i]
     for i,id_num in enumerate(idx_num):
         if(info["Type"][id_num]=="int"):
-            final_data[:,id_num] = syn_num[:,i].astype(int)
+            final_data[:,id_num] = np.round(syn_num[:,i].astype(float)).astype(int)
         else:
             final_data[:,id_num] = syn_num[:,i]
 

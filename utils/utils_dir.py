@@ -1,4 +1,5 @@
 import os
+import re
 
 
 def get_info_path(config):
@@ -58,18 +59,29 @@ def get_unique_value_dir(config):
 
 
 def get_common_model_term(term):
-    """Collapse a concrete model termination to a seed/hyperparameter-independent family term."""
+    """Collapse a concrete model termination to a seed/hyperparameter-independent family term.
+
+    Tuned hyperparameters (dim, beta, alpha) are dropped. The R_AD/R_BD weights are fixed
+    in the configuration (not tuned), so they are kept: changing them gives another folder.
+    Patterns are tried in order, the R_AD_R_BD variants before the plain WGAN they start like.
+    """
+    gammas = r"_gamma_ad_(.+?)_gamma_bd_([^_]+(?:_\d+)?)"
     patterns = (
-        ("_beta_VAE_(embedding)_", "_beta_VAE_(embedding)"),
-        ("_beta_VAE_beta_", "_beta_VAE"),
-        ("_WGAN_(embedding)_", "_WGAN_(embedding)"),
-        ("_WGAN_", "_WGAN"),
-        ("_diffusion_", "_diffusion"),
-        ("_MCMC_Bayesian_", "_MCMC_Bayesian"),
+        (r"_beta_VAE_\(embedding\)_", "_beta_VAE_(embedding)"),
+        (r"_beta_VAE_beta_", "_beta_VAE"),
+        (r"_TVAE_beta_", "_TVAE"),
+        (r"_WGAN_\(embedding\)_\d+" + gammas, r"_WGAN_(embedding)_R_AD_R_BD_gamma_ad_\1_gamma_bd_\2"),
+        (r"_WGAN_\(embedding\)_", "_WGAN_(embedding)"),
+        (r"_WGAN_\d+" + gammas, r"_WGAN_R_AD_R_BD_gamma_ad_\1_gamma_bd_\2"),
+        (r"_WGAN_", "_WGAN"),
+        (r"_CTGAN_", "_CTGAN"),
+        (r"_diffusion_", "_diffusion"),
+        (r"_MCMC_Bayesian_", "_MCMC_Bayesian"),
     )
-    for prefix, replacement in patterns:
-        if term.startswith(prefix):
-            return replacement
+    for pattern, replacement in patterns:
+        match = re.match(pattern, term)
+        if match:
+            return match.expand(replacement)
     return term
 
 

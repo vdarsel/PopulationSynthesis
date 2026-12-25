@@ -36,6 +36,7 @@ def sample_beta_VAE_alone(args,beta, term, k=0):
     T_dict['normalization'] = args.transform.num_normalization
     T_dict['num_nan_policy'] = args.transform.num_nan_policy
     T_dict['cat_nan_policy'] =  args.transform.cat_nan_policy
+    T_dict['cat_min_frequency'] = args.transform.cat_min_frequency
     T_dict['cat_min_count'] = args.transform.cat_min_count
     T_dict['cat_encoding'] = args.transform.cat_encoding
 
@@ -87,7 +88,7 @@ def sample_beta_VAE_alone(args,beta, term, k=0):
             x_hat_cat, x_hat_num = model.sample(n_samples, device)
             syn_cat_temp = []
             for pred in x_hat_cat:
-                syn_cat_temp.append(pred.argmax(dim = -1))
+                syn_cat_temp.append(torch.multinomial(pred, 1).squeeze(1))
             syn_num_temp = x_hat_num.cpu().detach().numpy()
             syn_cat_temp = torch.stack(syn_cat_temp).t().cpu().numpy()
 
@@ -104,7 +105,7 @@ def sample_beta_VAE_alone(args,beta, term, k=0):
         final_data[:,id_cat] = syn_cat[:,i]
     for i,id_num in enumerate(idx_num):
         if(info["Type"][id_num]=="int"):
-            final_data[:,id_num] = syn_num[:,i].astype(int)
+            final_data[:,id_num] = np.round(syn_num[:,i].astype(float)).astype(int)
         else:
             final_data[:,id_num] = syn_num[:,i]
     if (not os.path.isdir(folder_sampling)):

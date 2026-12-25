@@ -12,7 +12,7 @@ from conf_fctn import odict,dict2namespace
 from utils.utils_dir import get_folder_evaluation
 
 dims = [  20,   62,  200,  632, 2000]
-betas = [0.01,0.03,0.1,0.3,1]
+betas = [0.1,0.3,1, 3, 10]
 alphas = [0.01, 0.1, 1, 10]
 
 size_validation = 0.5
@@ -52,9 +52,13 @@ if __name__ == '__main__':
     
     parser.add_argument('--Diffusion', action='store_true')
     parser.add_argument('--beta_VAE', action='store_true')
+    parser.add_argument('--TVAE', action='store_true')
     parser.add_argument('--beta_VAE_embedded', action='store_true')
+    parser.add_argument('--CTGAN', action='store_true')
     parser.add_argument('--WGAN', action='store_true')
+    parser.add_argument('--WGAN_R_AD_R_BD', action='store_true')
     parser.add_argument('--WGAN_embedded', action='store_true')
+    parser.add_argument('--WGAN_embedded_R_AD_R_BD', action='store_true')
     parser.add_argument("--BN_hill", action='store_true')
     parser.add_argument("--BN_tree", action='store_true')
     parser.add_argument("--LCA", action='store_true')
@@ -165,9 +169,11 @@ if __name__ == '__main__':
             model = Diffusion_model(dim, term_val)
             models_validation.append(model)
 
-    # if (args.TVAE):
-    #     model = TVAE(args.TVAE_beta, args.TVAE_dim, term)
-    #     models.append(model)
+    if (args.TVAE):
+        for dim in dims:
+            for beta in betas:
+                model = TVAE(beta, dim, term_val)
+                models_validation.append(model)
 
     if (args.beta_VAE):
         for dim in dims:
@@ -181,15 +187,37 @@ if __name__ == '__main__':
                 model = beta_VAE_embedding(beta, dim, term_val)
                 models_validation.append(model)
         
+    if (args.CTGAN):
+        for dim in dims:
+            model = CTGAN(dim, term_val)
+            models_validation.append(model)
+
+        
     if (args.WGAN):
         for dim in dims:
             model = WGAN(dim, term_val)
+            models_validation.append(model)
+
+    if (args.WGAN_R_AD_R_BD):
+        for dim in dims:
+            gamma_ad = config.WGAN.gamma_AD
+            gamma_bd = config.WGAN.gamma_BD
+            model = WGAN_R_AD_R_BD(dim, gamma_ad, gamma_bd, term_val)
             models_validation.append(model)
 
     if (args.WGAN_embedded):
         for dim in dims:
             model = WGAN_embedding(dim, term_val)
             models_validation.append(model)
+
+    if (args.WGAN_embedded_R_AD_R_BD):
+        for dim in dims:
+            gamma_ad = config.WGAN_embedded.gamma_AD
+            gamma_bd = config.WGAN_embedded.gamma_BD
+            model = WGAN_embedding_R_AD_R_BD(dim, gamma_ad, gamma_bd, term_val)
+            models_validation.append(model)
+            
+        
             
         
     if(args.MCMC_Bayesian):
@@ -249,9 +277,12 @@ if __name__ == '__main__':
         
         models.append(model)
 
-    # if (args.TVAE):
-    #     model = TVAE(args.TVAE_beta, args.TVAE_dim, term)
-    #     models.append(model)
+    if (args.TVAE):
+        model = TVAE(1,1)
+        dim, beta = get_best_hyperparameters(config, models_validation, ref_score_validation, model)
+        print(f"\n****Best hyperparameters for TVAE****\ndim={dim}\tbeta={beta}\n\n\n")
+        model = TVAE(beta, dim, term)
+        models.append(model)
 
     if (args.beta_VAE):
         model = beta_VAE(1, 1)
@@ -266,6 +297,13 @@ if __name__ == '__main__':
         print(f"\n****Best hyperparameters for Beta VAE (with embedding)****\ndim={dim}\tbeta={beta}\n\n\n")
         model = beta_VAE_embedding(beta, dim, term)
         models.append(model)
+
+    if (args.CTGAN):
+        model = CTGAN(1)
+        dim,  = get_best_hyperparameters(config, models_validation, ref_score_validation, model)
+        print(f"\n****Best hyperparameters for CTGAN****\ndim={dim}\n\n\n")
+        model = CTGAN(dim, term)
+        models.append(model)
         
     if (args.WGAN):
         model = WGAN(1)
@@ -273,12 +311,30 @@ if __name__ == '__main__':
         print(f"\n****Best hyperparameters for WGAN****\ndim={dim}\n\n\n")
         model = WGAN(dim, term)
         models.append(model)
-
+        
+    if (args.WGAN_R_AD_R_BD):
+        gamma_ad = config.WGAN.gamma_AD
+        gamma_bd = config.WGAN.gamma_BD
+        model = WGAN_R_AD_R_BD(1,gamma_ad,gamma_bd)
+        dim,  = get_best_hyperparameters(config, models_validation, ref_score_validation, model)
+        print(f"\n****Best hyperparameters for WGAN (with R_AD & R_BD)****\ndim={dim}\n\n\n")
+        model = WGAN_R_AD_R_BD(dim, gamma_ad, gamma_bd, term)
+        models.append(model)
+        
     if (args.WGAN_embedded):
         model = WGAN_embedding(1)
         dim,  = get_best_hyperparameters(config, models_validation, ref_score_validation, model)
         print(f"\n****Best hyperparameters for WGAN (with embedding)****\ndim={dim}\n\n\n")
         model = WGAN_embedding(dim, term)
+        models.append(model)
+        
+    if (args.WGAN_embedded_R_AD_R_BD):
+        gamma_ad = config.WGAN_embedded.gamma_AD
+        gamma_bd = config.WGAN_embedded.gamma_BD
+        model = WGAN_embedding_R_AD_R_BD(1, gamma_ad, gamma_bd)
+        dim,  = get_best_hyperparameters(config, models_validation, ref_score_validation, model)
+        print(f"\n****Best hyperparameters for WGAN (with embedding & R_AD & R_BD)****\ndim={dim}\n\n\n")
+        model = WGAN_embedding_R_AD_R_BD(dim, gamma_ad, gamma_bd, term)
         models.append(model)
         
     if(args.BN_hill):

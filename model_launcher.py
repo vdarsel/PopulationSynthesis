@@ -10,11 +10,14 @@ from models.VAE.TVAE.train_TVAE import train_TVAE
 from models.VAE.TVAE.sample_TVAE import sample_TVAE
 
 
-from models.GAN.WGAN.train_WGAN_alone import train_WGAN_alone
-from models.GAN.WGAN.sample_WGAN_alone import sample_WGAN_alone
+from models.GAN.WGAN_GP.train_WGAN_alone import train_WGAN_alone
+from models.GAN.WGAN_GP.sample_WGAN_alone import sample_WGAN_alone
 
-from models.GAN.WGAN_embeded_data.train_WGAN_embedded import train_WGAN_embedding_data
-from models.GAN.WGAN_embeded_data.sample_WGAN_embedded import sample_WGAN_embedding_data
+from models.GAN.WGAN_GP_embeded_data.train_WGAN_embedded import train_WGAN_embedding_data
+from models.GAN.WGAN_GP_embeded_data.sample_WGAN_embedded import sample_WGAN_embedding_data
+
+from models.GAN.CTGAN.train_CTGAN import train_CTGAN
+from models.GAN.CTGAN.sample_CTGAN import sample_CTGAN
 
 from models.VAE.beta_VAE.train_beta_VAE_alone import train_beta_VAE_alone
 from models.VAE.beta_VAE.sample_beta_VAE_alone import sample_beta_VAE_alone
@@ -215,6 +218,33 @@ class WGAN_embedding(Model_for_Population_Synthesis):
     def termination_saving(self):
         return f"_WGAN_(embedding)_{self.dim}{self.term}"
 
+class WGAN_embedding_R_AD_R_BD(Model_for_Population_Synthesis):
+    def __init__(self, dim, gamma_ad, gamma_bd, term=""):
+        self.dim = dim
+        self.gamma_ad = gamma_ad
+        self.gamma_bd = gamma_bd
+        self.term=term
+        
+    def train_if_needed(self, config):
+        learn_transformer_vae_if_needed(config)
+
+        model_path = get_model_torch_path(config, "generator", self.termination_saving())
+    
+        if (config.force_training) or (not os.path.isfile(model_path)):
+            train_WGAN_embedding_data(config, self.termination_saving(), self.dim, self.gamma_ad, self.gamma_bd)
+            
+    def get_hyperparameters(self):
+        return (self.dim,) 
+    
+    def sample(self, config):
+        sample_WGAN_embedding_data(config, self.termination_saving(), self.dim)
+        decode_Transformer_VAE(config, self.termination_saving())
+
+    def termination_saving(self):
+        gamma_ad_str = f"{self.gamma_ad}".replace(".","_")
+        gamma_bd_str = f"{self.gamma_bd}".replace(".","_")
+        return f"_WGAN_(embedding)_{self.dim}_gamma_ad_{gamma_ad_str}_gamma_bd_{gamma_bd_str}{self.term}"
+
 class WGAN(Model_for_Population_Synthesis):
     def __init__(self, dim, term=""):
         self.dim = dim
@@ -235,6 +265,52 @@ class WGAN(Model_for_Population_Synthesis):
 
     def termination_saving(self):
         return f"_WGAN_{self.dim}{self.term}"
+
+class WGAN_R_AD_R_BD(Model_for_Population_Synthesis):
+    def __init__(self, dim, gamma_ad, gamma_bd, term=""):
+        self.dim = dim
+        self.gamma_ad = gamma_ad
+        self.gamma_bd = gamma_bd
+        self.term=term
+        
+    def train_if_needed(self, config):
+         
+        model_path = get_model_torch_path(config, "generator", self.termination_saving())
+    
+        if (config.force_training) or (not os.path.isfile(model_path)):
+            train_WGAN_alone(config, self.termination_saving(), self.dim, self.gamma_ad, self.gamma_bd)
+            
+    def get_hyperparameters(self):
+        return (self.dim,)        
+    
+    def sample(self, config):
+        sample_WGAN_alone(config, self.termination_saving(), self.dim)
+
+    def termination_saving(self):
+        gamma_ad_str = f"{self.gamma_ad}".replace(".","_")
+        gamma_bd_str = f"{self.gamma_bd}".replace(".","_")
+        return f"_WGAN_{self.dim}_gamma_ad_{gamma_ad_str}_gamma_bd_{gamma_bd_str}{self.term}"
+
+class CTGAN(Model_for_Population_Synthesis):
+    def __init__(self, dim, term=""):
+        self.dim = dim
+        self.term=term
+
+    def train_if_needed(self, config):
+
+        model_path = get_model_torch_path(config, "generator", self.termination_saving())
+
+        if (config.force_training) or (not os.path.isfile(model_path)):
+            train_CTGAN(config, self.termination_saving(), self.dim)
+
+    def get_hyperparameters(self):
+        return (self.dim,)
+
+    def sample(self, config):
+        sample_CTGAN(config, self.termination_saving(), self.dim)
+
+    def termination_saving(self):
+        return f"_CTGAN_{self.dim}{self.term}"
 
 #####################################################
 ###                    MCMC                       ###

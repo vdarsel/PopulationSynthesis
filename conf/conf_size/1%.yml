@@ -101,6 +101,8 @@ WGAN:
   n_epochs_Discriminator: 10 # Train Discriminator alone in the first epoch to have a discriminator able to disciminate better than random
   n_epochs: 1000 # There is no score on validation, x epochs are performed to get the model
   freq_train_G: 5 # train the generator network each x epoch. The discriminative network is trained at each epoch
+  gamma_AD: 0.05
+  gamma_BD: 0.75
 
 ######################
 ### WGAN embedding ###
@@ -111,6 +113,20 @@ WGAN_embedded:
   n_epochs_Discriminator: 10 # Train Discriminator alone in the first epoch to have a discriminator able to disciminate better than random
   n_epochs: 1000 # There is no score on validation, x epochs are performed to get the model
   freq_train_G: 5 # train the generator network each x epoch. The discriminative network is trained at each epoch
+  gamma_AD: 0.05
+  gamma_BD: 0.75
+
+
+#############
+### CTGAN ###
+#############
+
+CTGAN:
+  batch_size: 1000
+  n_epochs: 200
+  discriminator_steps: 5
+  pac: 10
+
 
 ###############################
 ### Diffusion Embedded data ###

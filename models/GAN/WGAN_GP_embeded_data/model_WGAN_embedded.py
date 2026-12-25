@@ -48,7 +48,6 @@ class Discriminator(nn.Module):
 
         self.features_to_prob = nn.Sequential(
             nn.Linear(self.k * 4, 1),
-            nn.Sigmoid()
         )
 
     def forward(self, input_data):

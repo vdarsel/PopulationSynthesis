@@ -96,7 +96,6 @@ def train_beta_VAE_from_embedded_data(args, beta, term, dim):
     
     model.train()
     path_model_save = get_model_torch_path(args, "model", term)
-    torch.save(model.state_dict(), path_model_save)
 
     best_loss = float('inf')
     current_lr = optimizer.param_groups[0]['lr']
@@ -140,7 +139,6 @@ def train_beta_VAE_from_embedded_data(args, beta, term, dim):
                 print(f"Learning rate updated: {current_lr}")
 
             curr_loss = val_loss
-            scheduler.step(curr_loss)
 
             if curr_loss < best_loss:
                 best_loss = curr_loss.item()

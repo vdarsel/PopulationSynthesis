@@ -1,4 +1,4 @@
-from models.GAN.WGAN.model_WGAN_alone import Generator_Tabular, Discriminator_Tabular, calc_gradient_penalty
+from models.GAN.WGAN_GP.model_WGAN_alone import Generator_Tabular, Discriminator_Tabular, calc_gradient_penalty, DistanceRegulariser
 import os
 from utils.utils_train import set_requires_grad, transform_to_numeric_values, preprocess
 from utils.utils_sample import preprocessing_cat_data_dataframe_sampling, process_nans
@@ -17,13 +17,15 @@ from utils.utils_time import save_time
 CAT_ATTRIBUTE_TYPE = ["binary","boolean","category"]
 NUM_ATTRIBUTE_TYPE = ["int","float"]
 
-def train_WGAN_alone(args, term, k=256):
+def train_WGAN_alone(args, term, k=256, gamma_ad=0, gamma_bd = 0):
     
     print("\n\nTraining WGAN on raw data\n\n")
 
     ##################
     ### Parameters ###
     ##################
+    
+    regularization = (np.abs(gamma_bd)+np.abs(gamma_ad)>0)
 
     filename_training = args.filename_training
 
@@ -76,6 +78,10 @@ def train_WGAN_alone(args, term, k=256):
     
     train_data = torch.concat([X_train_cat_one_hot.float(), X_train_num.float()],1)
     
+    if regularization:
+        # Regularisations (Kim & Bansal, 2023)
+        regulariser = DistanceRegulariser(train_data, device)
+
     ######################
     ### Initiate Model ###
     ######################
@@ -97,8 +103,8 @@ def train_WGAN_alone(args, term, k=256):
     print("Number of parameters", num_params_1+num_params_2)
 
 
-    optimizer_G = torch.optim.Adam(generator_net.parameters(), lr=5e-4, weight_decay=0)
-    optimizer_D = torch.optim.Adam(discriminator_net.parameters(), lr=1e-3, weight_decay=0)
+    optimizer_G = torch.optim.Adam(generator_net.parameters(), lr=5e-4, betas=(0.5, 0.9), weight_decay=0)
+    optimizer_D = torch.optim.Adam(discriminator_net.parameters(), lr=1e-3, betas=(0.5, 0.9), weight_decay=0)
     
     ###################
     ### Train Model ###
@@ -124,6 +130,11 @@ def train_WGAN_alone(args, term, k=256):
         loss_D_real_train = []
         loss_D_fake_train = []
         loss_D_train = []
+        r_bd_train = []
+        r_ad_train = []
+        
+        r_ad = 0
+        r_bd = 0
 
         for batch_data in pbar:
             i+=1
@@ -151,7 +162,7 @@ def train_WGAN_alone(args, term, k=256):
             loss_D_fake = (torch.mean(pred_fake))
 
             # Gradient penalty Loss
-            GP_loss = calc_gradient_penalty(discriminator_net, real_data, fake_data, device, lambda_=1)
+            GP_loss = calc_gradient_penalty(discriminator_net, real_data, fake_data, device, lambda_=10)
 
             # GAN Discriminator Loss
             loss_D = (loss_D_fake - loss_D_real) + GP_loss
@@ -169,17 +180,24 @@ def train_WGAN_alone(args, term, k=256):
 
                 pred_fake = discriminator_net(fake_data)
 
-                loss_G = -torch.mean(pred_fake)
+                if regularization:
+                    r_bd, r_ad = regulariser(fake_data)
+                loss_G = -torch.mean(pred_fake) + gamma_bd * r_bd + gamma_ad * r_ad
 
                 loss_G.backward()
                 optimizer_G.step()
 
                 loss_G_train += [loss_G.item()]
+                if regularization:
+                    r_bd_train += [r_bd.item()]
+                    r_ad_train += [r_ad.item()]
             loss_D_real_train += [loss_D_real.item()]
             loss_D_fake_train += [loss_D_fake.item()]
             loss_D_train += [loss_D.item()]
 
         print('epoch: {}, Train loss Discriminator fake data: {:.6f}, Train loss Discriminator real data: {:.6f}, Train loss Discriminator : {:.6f}, Train loss Generator:{:.6f}'.format(epoch, np.mean(loss_D_fake_train), np.mean(loss_D_real_train), np.mean(loss_D_train) ,np.mean(loss_G_train) ))
+        if regularization:
+            print('R_BD: {:.4f}, R_AD: {:.4f}'.format(np.mean(r_bd_train), np.mean(r_ad_train)))
         loss_G_epoch.append(np.mean(loss_G_train))
         loss_D_real_epoch.append(np.mean(loss_D_real_train))
         loss_D_fake_epoch.append(np.mean(loss_D_fake_train))

@@ -153,7 +153,7 @@ def learn_encoding_Transformer_VAE(args):
         scheduler = ReduceLROnPlateau(optimizer, mode='min', factor=0.95, patience=10)
 
         num_epochs = args.Transformer_VAE.num_epochs
-        best_train_loss = float('inf')
+        best_val_loss = float('inf')
 
         current_lr = optimizer.param_groups[0]['lr']
         patience = 0
@@ -220,9 +220,8 @@ def learn_encoding_Transformer_VAE(args):
                     current_lr = new_lr
                     print(f"Learning rate updated: {current_lr}")
                     
-                train_loss = val_loss
-                if train_loss < best_train_loss:
-                    best_train_loss = train_loss
+                if val_loss < best_val_loss:
+                    best_val_loss = val_loss
                     patience = 0
                     torch.save(model.state_dict(), model_save_path)
                 else:
@@ -237,9 +236,9 @@ def learn_encoding_Transformer_VAE(args):
 
         save_time(start_time, args, f"_Transformer_VAE{term}")    
     else:
-        model.load_state_dict(torch.load(model_save_path))
-        model.to(device)
         print("Existing model, Embedding was missing")
+
+    model.load_state_dict(torch.load(model_save_path, map_location=device))
 
     ###################################
     ### Generate and save embedding ###

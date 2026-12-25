@@ -114,11 +114,11 @@ def train_Diffusion_from_embedded_data(args, term, projection_dim = 1024):
                 print(f"Learning rate updated: {current_lr}")
 
             curr_loss = val_loss
-            scheduler.step(curr_loss)
+
             pbar.set_postfix({"Validation Loss": val_loss.item()})
 
             if curr_loss < best_loss:
-                best_loss = loss.item()
+                best_loss = val_loss.item()
                 patience = 0
                 torch.save(model.state_dict(), name_model)
             else:
